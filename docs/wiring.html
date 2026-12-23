@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>count_ip 接線圖</title>
+<meta name="claude:search" content="物體計數加速器 count_ip 的完整接線圖：PS、兩塊 BRAM、暫存器、core 狀態機與六個處理站之間每一根線的 port 名稱與位寬。點任一模組只亮出和它相連的線，下方表格逐一列出每個模組的輸入來源與輸出去向。像一張硬體方塊圖／netlist 總覽。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:#4fb3e8;--soft:light-dark(#eaf5fc,#12283e);--line:light-dark(#9fb3c6,#3c5873);--hot:#ff7a1a;--mute:light-dark(#5b6f84,#9db0c4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.top{background:var(--sky);color:#10223a}
+h1{font:600 clamp(30px,4.4vw,48px)/1.05 Outfit,"Noto Sans TC",sans-serif;margin:0 0 10px}
+h2{font:600 26px/1.15 Outfit,"Noto Sans TC",sans-serif;margin:0 0 14px}
+.top p{margin:0;max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{overflow-x:auto;background:var(--soft);border-radius:10px;padding:12px}
+svg{display:block;width:100%;min-width:980px;height:auto;font:12px Inter,"Noto Sans TC",sans-serif}
+svg .box{fill:var(--bg);stroke:currentColor;stroke-width:1.4}
+svg .mod{cursor:pointer}
+svg .mod:hover .box{stroke:var(--hot)}
+svg .frame{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:8 5}
+svg .w path,svg .w line{fill:none;stroke:currentColor;stroke-width:1.6}
+svg .w.c path{stroke-dasharray:5 4}
+svg .w text{fill:currentColor}
+svg text{fill:currentColor}
+svg .nm{font:600 15px Outfit,"Noto Sans TC",sans-serif}
+svg .sub{fill:var(--mute)}
+svg.sel .w{opacity:.12}
+svg.sel .w.on{opacity:1;color:var(--hot)}
+svg.sel .mod .box{opacity:.5}
+svg.sel .mod.on .box{opacity:1;stroke:var(--hot);stroke-width:3}
+.hint{margin:10px 0 0;color:var(--mute);font-size:14px}
+.leg{display:flex;flex-wrap:wrap;gap:8px 22px;margin:12px 0 0;font-size:14px}
+.leg span{display:inline-flex;align-items:center;gap:8px}
+.leg i{display:inline-block;width:34px;border-top:2px solid currentColor}
+.leg i.d{border-top-style:dashed}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 16px 8px}
+.card h3{margin:0 0 2px;font:600 19px Outfit,"Noto Sans TC",sans-serif}
+.card .who{color:var(--mute);font-size:14px;margin:0 0 10px}
+.card.on{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);border-top:0}
+td:first-child{white-space:nowrap}
+code{font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.in{color:var(--sky)}.out{color:var(--hot)}
+button{font:inherit;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,svg .mod:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.note{max-width:75ch}
+.note li{margin-bottom:6px}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>count_ip 接線圖</h1>
+<p>count_ip 裡的每一個模組、每一根線。實線＝資料，虛線＝控制脈衝。<b>點一個模組</b>，只亮出和它相連的線，下面對應的卡片也會標出來。你只要對齊自己那個方塊的 port 名稱和位寬，其他方塊誰寫的都接得上。</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+<figure style="margin:0">
+<div class="fig">
+<svg id="g" viewBox="0 0 1560 960" role="img" aria-label="count_ip 方塊圖：PS 經 AXI-Lite 寫暫存器，core 狀態機從 BRAM_IN 讀照片，經 gray、gauss、hist、otsu、binarize、ccl 六站，結果寫進 BRAM_OUT">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+</defs>
+
+<!-- 外框 -->
+<rect class="frame" x="210" y="20" width="1150" height="925" rx="10"/>
+<text x="226" y="44" class="nm">count_ip（H8）</text><text x="350" y="44" class="sub">Vivado 打包成 IP 的那一層</text>
+<rect class="frame" x="240" y="250" width="1090" height="680" rx="10"/>
+<text x="256" y="274" class="nm">core（H7）　u_core</text><text x="420" y="274" class="sub">把六站串起來＋讀寫 BRAM</text>
+
+<!-- ===== 線（先畫，方塊蓋在上面） ===== -->
+<g class="w" data-m="ps regs"><path d="M180 115H250" marker-end="url(#ar)"/><text x="186" y="106">AXI-Lite</text></g>
+<g class="w c" data-m="ps bin_mem"><path d="M100 170V300" marker-end="url(#ar)"/><text x="108" y="240">CDMA 搬照片</text></g>
+<g class="w c" data-m="regs fsm"><path d="M300 210V258" marker-end="url(#ar)"/><text x="308" y="234">start、invert</text></g>
+<g class="w" data-m="regs fsm ccl"><path d="M470 258V210" marker-end="url(#ar)"/><text x="478" y="234">done、ovf（← ccl.ovf）、cycles[31:0]</text></g>
+
+<g class="w" data-m="bin_mem gray"><path d="M180 330H290" marker-end="url(#ar)"/><text x="186" y="322">in_data[31:0]</text><text x="186" y="352" class="sub">→ in_rgb</text></g>
+<g class="w" data-m="fsm bin_mem"><path d="M270 860H100V390" marker-end="url(#ar)"/><text x="108" y="600">in_addr[13:0]</text><text x="108" y="616" class="sub">×4 成 byte 位址</text></g>
+<g class="w c" data-m="fsm gray"><path d="M330 770V390" marker-end="url(#ar)"/><text x="338" y="560">in_valid</text><text x="338" y="576" class="sub">讀發出後</text><text x="338" y="592" class="sub">延遲 1 拍</text></g>
+
+<g class="w" data-m="gray gauss"><path d="M440 345H510" marker-end="url(#ar)"/><text x="444" y="336">out_g[7:0]</text><text x="444" y="364" class="sub">＋valid</text></g>
+<g class="w" data-m="gauss hist"><path d="M710 320H790" marker-end="url(#ar)"/><text x="716" y="312">out_g＋valid</text><text x="716" y="337" class="sub">只在第一趟</text></g>
+<g class="w" data-m="gauss bin"><path d="M710 375H750V570H790" marker-end="url(#ar)"/><text x="672" y="470">out_g＋valid</text><text x="672" y="486" class="sub">只在第二趟</text></g>
+<g class="w c" data-m="fsm gauss"><path d="M600 770V400" marker-end="url(#ar)"/><text x="608" y="560">start</text><text x="608" y="576" class="sub">每趟一次</text></g>
+
+<g class="w" data-m="hist otsu"><path d="M960 310H1060" marker-end="url(#ar)"/><text x="966" y="303">S_total[21:0]</text></g>
+<g class="w" data-m="hist otsu"><path d="M960 345H1060" marker-end="url(#ar)"/><text x="966" y="338">rd_data[14:0]</text><text x="966" y="361" class="sub">→ h_data</text></g>
+<g class="w" data-m="hist otsu"><path d="M1060 385H960" marker-end="url(#ar)"/><text x="966" y="378">h_addr[7:0]</text><text x="966" y="401" class="sub">→ rd_addr</text></g>
+<g class="w c" data-m="fsm hist"><path d="M770 770V430H850V400" marker-end="url(#ar)"/><text x="776" y="690">clr ↑</text><text x="776" y="706">clr_done</text><text x="776" y="722">done ↓</text></g>
+
+<g class="w" data-m="otsu bin"><path d="M1110 400V470H900V520" marker-end="url(#ar)"/><text x="1000" y="462">t[7:0]</text></g>
+<g class="w c" data-m="fsm otsu"><path d="M1270 790H1305V345H1250" marker-end="url(#ar)"/><text x="1312" y="560">start ↑</text><text x="1312" y="576">done ↓</text></g>
+
+<g class="w" data-m="regs bin"><path d="M690 605H790" marker-end="url(#ar)"/><text x="682" y="600" text-anchor="end">invert</text><text x="682" y="616" text-anchor="end" class="sub">CONFIG bit0</text></g>
+<g class="w c" data-m="fsm bin ccl"><path d="M830 770V620" marker-end="url(#ar)"/><path d="M830 750H1235V640" marker-end="url(#ar)"/><text x="838" y="764">start（bin 和 ccl 同一根，第二趟開始）</text></g>
+
+<g class="w" data-m="bin ccl"><path d="M960 560H1060" marker-end="url(#ar)"/><text x="966" y="551">b、y、x</text><text x="966" y="584" class="sub">＋valid</text></g>
+
+<g class="w" data-m="ccl fsm"><path d="M1080 640V770" marker-end="url(#ar)"/><text x="1072" y="672" text-anchor="end">done、n_lab[12:0]、n_pair[12:0]</text><text x="1072" y="688" text-anchor="end">st_data[42:0]、pr_data[25:0] ↓</text></g>
+<g class="w" data-m="fsm ccl"><path d="M1120 770V640" marker-end="url(#ar)"/><text x="1128" y="690">st_addr[11:0]</text><text x="1128" y="706">pr_addr[11:0] ↑</text></g>
+
+<g class="w" data-m="fsm bout_mem"><path d="M1270 850H1395" marker-end="url(#ar)"/><text x="1278" y="842">out_addr[13:0]</text><text x="1278" y="868">out_din[31:0]</text><text x="1278" y="884">out_we</text></g>
+<g class="w c" data-m="bout_mem ps"><path d="M1475 800V115H180" marker-end="url(#ar)"/><text x="1340" y="105">CDMA 搬結果回 PS</text></g>
+
+<!-- ===== 方塊 ===== -->
+<g class="mod" data-k="ps" tabindex="0"><rect class="box" x="20" y="60" width="160" height="110" rx="8"/><text x="34" y="88" class="nm">PS</text><text x="34" y="108" class="sub">ARM 上的 Python</text><text x="34" y="126" class="sub">notebook（P 卡）</text></g>
+<g class="mod" data-k="bin_mem" tabindex="0"><rect class="box" x="20" y="300" width="160" height="90" rx="8"/><text x="34" y="326" class="nm">BRAM_IN</text><text x="34" y="346" class="sub">照片 16384 格</text><text x="34" y="364" class="sub">[空｜R｜G｜B]</text></g>
+<g class="mod" data-k="bout_mem" tabindex="0"><rect class="box" x="1395" y="800" width="150" height="100" rx="8"/><text x="1409" y="826" class="nm">BRAM_OUT</text><text x="1409" y="846" class="sub">n_lab、n_pair、t</text><text x="1409" y="864" class="sub">面積＋框、等價對</text></g>
+<g class="mod" data-k="regs" tabindex="0"><rect class="box" x="250" y="60" width="240" height="150" rx="8"/><text x="264" y="86" class="nm">暫存器（H8）</text><text x="264" y="108">0x00 CTRL　start</text><text x="264" y="128">0x04 STATUS　done、ovf</text><text x="264" y="148">0x08 CONFIG　invert</text><text x="264" y="168">0x0C CYCLES　拍數</text><text x="264" y="194" class="sub">CTRL 0→1 轉成 1 拍 start</text></g>
+
+<g class="mod" data-k="gray" tabindex="0"><rect class="box" x="290" y="300" width="150" height="90" rx="8"/><text x="304" y="326" class="nm">gray（H1）</text><text x="304" y="346" class="sub">u_gray</text><text x="304" y="366" class="sub">RGB → 亮度</text></g>
+<g class="mod" data-k="gauss" tabindex="0"><rect class="box" x="510" y="290" width="200" height="110" rx="8"/><text x="524" y="314" class="nm">gauss（H2）</text><text x="524" y="332" class="sub">u_gauss　3×3 模糊</text><rect class="box" x="524" y="342" width="172" height="44" rx="6" style="stroke-dasharray:4 3"/><text x="536" y="362">win3x3（H2）</text><text x="536" y="378" class="sub">在 gauss 裡面，core 不接</text></g>
+<g class="mod" data-k="hist" tabindex="0"><rect class="box" x="790" y="290" width="170" height="110" rx="8"/><text x="804" y="316" class="nm">hist（H3）</text><text x="804" y="336" class="sub">u_hist</text><text x="804" y="356" class="sub">256 格直方圖</text><text x="804" y="374" class="sub">＋亮度總和</text></g>
+<g class="mod" data-k="otsu" tabindex="0"><rect class="box" x="1060" y="290" width="190" height="110" rx="8"/><text x="1074" y="316" class="nm">otsu（H4）</text><text x="1074" y="336" class="sub">u_otsu</text><text x="1074" y="356" class="sub">掃 256 格 → 門檻 t</text></g>
+<g class="mod" data-k="bin" tabindex="0"><rect class="box" x="790" y="520" width="170" height="100" rx="8"/><text x="804" y="546" class="nm">binarize（H5）</text><text x="804" y="566" class="sub">u_bin</text><text x="804" y="586" class="sub">(g>t)^invert</text><text x="804" y="604" class="sub">＋自己數座標</text></g>
+<g class="mod" data-k="ccl" tabindex="0"><rect class="box" x="1060" y="500" width="190" height="140" rx="8"/><text x="1074" y="526" class="nm">ccl（H6）</text><text x="1074" y="546" class="sub">u_ccl</text><text x="1074" y="566" class="sub">連通標記</text><text x="1074" y="584" class="sub">統計表＋等價對</text></g>
+<g class="mod" data-k="fsm" tabindex="0"><rect class="box" x="270" y="770" width="1000" height="140" rx="8"/><text x="290" y="800" class="nm">core 狀態機（H7）</text><text x="290" y="824">IDLE → P1 第一趟（讀 16513 筆：gray→gauss→hist）→ OTSU → P2 第二趟（重讀、重算 gray→gauss→binarize→ccl）→ 寫回 BRAM_OUT → done</text><text x="290" y="848" class="sub">發所有 start／clr 脈衝、等所有 done；產生 BRAM 位址；寫回時用計數器讀 ccl 的兩張表</text><text x="290" y="870" class="sub">拍數不固定的地方一律等 done，不數拍子</text></g>
+</svg>
+</div>
+<figcaption class="hint">點方塊只看它的線；再點一次或點空白處取消。手機上圖可以左右滑。</figcaption>
+</figure>
+<div class="leg"><span><i></i>資料（每拍跟著 valid 走）</span><span><i class="d"></i>控制（1 拍脈衝：start、clr、done）</span><span style="color:var(--hot)"><i></i>選取中</span></div>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>每個模組：輸入從哪來、輸出到哪去</h2>
+<div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap note">
+<h2>讀圖時要記得的四件事</h2>
+<ul>
+<li><b>每一站只認自己的 port 表</b>（<code>docs/02_合約_最終port.md</code>）。名字、位寬一字不差，core 就接得上，你不用知道別人裡面怎麼寫。</li>
+<li><b>gray 和 gauss 會跑兩趟</b>：第一趟結果只進 hist，第二趟結果只進 binarize。是 core 用「第幾趟」旗標決定 valid 給誰，gauss 自己不知道。</li>
+<li><b>hist 和 otsu 之間 core 不碰</b>：三根線直接對接。otsu 自己決定什麼時候讀哪一格。</li>
+<li><b>ccl 的 <code>dbg_valid</code>／<code>dbg_label</code> 不接</b>，只給 tb_ccl 用。clk、rst 每個模組都有，圖上省略。</li>
+</ul>
+</div></section>
+
+<script>
+{
+const M={
+ps:{n:'PS（ARM／Python）',c:'P 卡',io:[['out','AXI-Lite 寫 CTRL、CONFIG；讀 STATUS、CYCLES','暫存器'],['out','CDMA 把照片搬進去','BRAM_IN'],['in','CDMA 把結果搬回來','BRAM_OUT']]},
+regs:{n:'暫存器（在 count_ip 裡）',c:'H8',io:[['in','AXI-Lite','PS'],['out','start（CTRL 0→1 轉成 1 拍）','core 的 start'],['out','invert（CONFIG bit0）','core 的 invert → binarize'],['in','done、ovf、cycles[31:0]','core']]},
+bin_mem:{n:'BRAM_IN',c:'Vivado 的 Block Memory',io:[['in','照片','PS 用 CDMA 寫'],['in','位址：in_addr[13:0]×4','core 狀態機'],['out','in_data[31:0]','gray 的 in_rgb']]},
+bout_mem:{n:'BRAM_OUT',c:'Vivado 的 Block Memory',io:[['in','out_addr[13:0]、out_din[31:0]、out_we','core 狀態機'],['out','結果','PS 用 CDMA 讀']]},
+gray:{n:'gray_stage　u_gray',c:'H1',io:[['in','in_rgb[31:0]','BRAM_IN 的 in_data'],['in','in_valid','core：讀發出旗標延遲 1 拍'],['out','out_g[7:0]、out_valid','gauss 的 in_g、in_valid']]},
+gauss:{n:'gauss_stage　u_gauss（內含 win3x3）',c:'H2',io:[['in','in_g[7:0]、in_valid','gray 的 out_g、out_valid'],['in','start','core：每一趟開始各一次'],['out','out_g[7:0]','hist 的 in_g、binarize 的 in_g'],['out','out_valid','core 依趟數分給：第一趟→hist、第二趟→binarize']]},
+hist:{n:'hist_stage　u_hist',c:'H3',io:[['in','in_g[7:0]','gauss 的 out_g'],['in','in_valid','gauss 的 out_valid ＆ 第一趟'],['in','clr','core：IDLE 收到 start 時'],['out','clr_done、done','core 狀態機'],['out','S_total[21:0]','otsu 的 S_total'],['in','rd_addr[7:0]','otsu 的 h_addr'],['out','rd_data[14:0]','otsu 的 h_data']]},
+otsu:{n:'otsu_stage　u_otsu',c:'H4',io:[['in','start','core：hist done 之後'],['out','h_addr[7:0]','hist 的 rd_addr'],['in','h_data[14:0]','hist 的 rd_data'],['in','S_total[21:0]','hist 的 S_total'],['out','t[7:0]','binarize 的 t'],['out','done','core 狀態機']]},
+bin:{n:'binarize_stage　u_bin',c:'H5',io:[['in','in_g[7:0]','gauss 的 out_g'],['in','in_valid','gauss 的 out_valid ＆ 第二趟'],['in','t[7:0]','otsu 的 t'],['in','invert','CONFIG bit0（經 core）'],['in','start','core：第二趟開始（和 ccl 同一根）'],['out','out_b、out_y[6:0]、out_x[6:0]、out_valid','ccl 的 in_b、in_y、in_x、in_valid']]},
+ccl:{n:'ccl_stage　u_ccl',c:'H6',io:[['in','in_b、in_y、in_x、in_valid','binarize 的輸出'],['in','start','core：第二趟開始（和 binarize 同一根）'],['out','done、n_lab[12:0]、n_pair[12:0]','core 狀態機'],['in','st_addr[11:0]、pr_addr[11:0]','core：寫回時由計數器組出'],['out','st_data[42:0]、pr_data[25:0]','core：寫進 BRAM_OUT'],['out','ovf','core 的 ovf → STATUS'],['out','dbg_valid、dbg_label','不接（tb_ccl 專用）']]},
+fsm:{n:'core 狀態機（core.v 本體）',c:'H7',io:[['in','start、invert','暫存器'],['out','done、ovf、cycles[31:0]','暫存器'],['out','in_addr[13:0]','BRAM_IN'],['out','gray.in_valid','讀發出旗標延遲 1 拍'],['out','gauss.start、hist.clr、otsu.start、bin.start＝ccl.start','各站'],['in','hist.clr_done、hist.done、otsu.done、ccl.done','各站'],['out','ccl.st_addr、ccl.pr_addr','ccl'],['in','ccl.n_lab、n_pair、st_data、pr_data','ccl'],['out','out_addr、out_din、out_we','BRAM_OUT']]}
+};
+const order=['gray','gauss','hist','otsu','bin','ccl','fsm','regs','ps','bin_mem','bout_mem'];
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('cards').innerHTML=order.map(k=>{const m=M[k];return `<div class="card" id="c-${k}"><h3>${esc(m.n)}</h3><p class="who">${esc(m.c)}</p><div class="tw"><table><thead><tr><th>方向</th><th>port／訊號</th><th>從哪來／到哪去</th></tr></thead><tbody>${m.io.map(r=>`<tr><td class="${r[0]}">${r[0]=='in'?'輸入 ←':'輸出 →'}</td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></div>`}).join('');
+const svg=document.getElementById('g');let cur=null;
+function pick(k){cur=(k===cur)?null:k;svg.classList.toggle('sel',!!cur);
+svg.querySelectorAll('.w').forEach(w=>w.classList.toggle('on',!!cur&&w.dataset.m.split(' ').includes(cur)));
+svg.querySelectorAll('.mod').forEach(m=>m.classList.toggle('on',m.dataset.k===cur));
+document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',cur&&c.id==='c-'+cur));}
+svg.addEventListener('click',e=>{const m=e.target.closest('.mod');if(m)pick(m.dataset.k);else if(cur)pick(cur);});
+svg.addEventListener('keydown',e=>{const m=e.target.closest('.mod');if(m&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(m.dataset.k);}});
+}
+</script>
+</body>
+</html>

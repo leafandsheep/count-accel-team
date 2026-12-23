@@ -52,6 +52,8 @@ git --version && python3 -c "import numpy, PIL; print('python ok')" && iverilog 
 | H8 外殼 | 1（count_ip） | ~150 | 放 1 顆 core | 1 支＋1 個假 core |
 | H6 連通標記 | 1（ccl_stage） | 最多 | 不用 | 組長 |
 
+**每個模組接誰、輸出什麼**：看接線圖 https://claude.ai/artifact/1UCbhfYwp3VwZsTJVAB8J9 （同一份在 `docs/wiring.html`，下載後用瀏覽器開也可以）。點自己的方塊，只亮出和你相連的線。
+
 每個 module 只要照規格的 port 表把**名字、位寬**寫對，誰寫的都插得進去——你不用知道 top 長怎樣。
 
 ## 先懂這幾個字（每張卡都會碰到）
