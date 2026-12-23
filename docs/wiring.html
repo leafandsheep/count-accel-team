@@ -84,18 +84,18 @@ button:focus-visible,svg .mod:focus-visible{outline:3px solid var(--hot);outline
 <g class="w c" data-m="regs fsm"><path d="M300 210V258" marker-end="url(#ar)"/><text x="308" y="234">start、invert</text></g>
 <g class="w" data-m="regs fsm ccl"><path d="M470 258V210" marker-end="url(#ar)"/><text x="478" y="234">done、ovf（← ccl.ovf）、cycles[31:0]</text></g>
 
-<g class="w" data-m="bin_mem gray"><path d="M180 330H290" marker-end="url(#ar)"/><text x="186" y="322">in_data[31:0]</text><text x="186" y="352" class="sub">→ in_rgb</text></g>
+<g class="w" data-m="bin_mem gray"><path d="M180 330H290" marker-end="url(#ar)"/><text x="186" y="322">in_data → in_rgb</text><text x="186" y="348" class="sub">[31:0]</text></g>
 <g class="w" data-m="fsm bin_mem"><path d="M270 860H100V390" marker-end="url(#ar)"/><text x="108" y="600">in_addr[13:0]</text><text x="108" y="616" class="sub">×4 成 byte 位址</text></g>
 <g class="w c" data-m="fsm gray"><path d="M330 770V390" marker-end="url(#ar)"/><text x="338" y="560">in_valid</text><text x="338" y="576" class="sub">讀發出後</text><text x="338" y="592" class="sub">延遲 1 拍</text></g>
 
-<g class="w" data-m="gray gauss"><path d="M440 345H510" marker-end="url(#ar)"/><text x="444" y="336">out_g[7:0]</text><text x="444" y="364" class="sub">＋valid</text></g>
+<g class="w" data-m="gray gauss"><path d="M440 345H510" marker-end="url(#ar)"/><text x="443" y="336" style="font-size:11px">out_g→in_g</text><text x="444" y="362" class="sub">[7:0]＋valid</text></g>
 <g class="w" data-m="gauss hist"><path d="M710 320H790" marker-end="url(#ar)"/><text x="716" y="312">out_g＋valid</text><text x="716" y="337" class="sub">只在第一趟</text></g>
 <g class="w" data-m="gauss bin"><path d="M710 375H750V570H790" marker-end="url(#ar)"/><text x="672" y="470">out_g＋valid</text><text x="672" y="486" class="sub">只在第二趟</text></g>
 <g class="w c" data-m="fsm gauss"><path d="M600 770V400" marker-end="url(#ar)"/><text x="608" y="560">start</text><text x="608" y="576" class="sub">每趟一次</text></g>
 
-<g class="w" data-m="hist otsu"><path d="M960 310H1060" marker-end="url(#ar)"/><text x="966" y="303">S_total[21:0]</text></g>
-<g class="w" data-m="hist otsu"><path d="M960 345H1060" marker-end="url(#ar)"/><text x="966" y="338">rd_data[14:0]</text><text x="966" y="361" class="sub">→ h_data</text></g>
-<g class="w" data-m="hist otsu"><path d="M1060 385H960" marker-end="url(#ar)"/><text x="966" y="378">h_addr[7:0]</text><text x="966" y="401" class="sub">→ rd_addr</text></g>
+<g class="w" data-m="hist otsu"><path d="M940 310H1060" marker-end="url(#ar)"/><text x="946" y="303">S_total[21:0]</text></g>
+<g class="w" data-m="hist otsu"><path d="M940 345H1060" marker-end="url(#ar)"/><text x="946" y="338">rd_data → h_data</text><text x="946" y="361" class="sub">[14:0]</text></g>
+<g class="w" data-m="hist otsu"><path d="M1060 385H940" marker-end="url(#ar)"/><text x="946" y="378">rd_addr ← h_addr</text><text x="946" y="401" class="sub">[7:0]</text></g>
 <g class="w c" data-m="fsm hist"><path d="M770 770V430H850V400" marker-end="url(#ar)"/><text x="776" y="690">clr ↑</text><text x="776" y="706">clr_done</text><text x="776" y="722">done ↓</text></g>
 
 <g class="w" data-m="otsu bin"><path d="M1110 400V470H900V520" marker-end="url(#ar)"/><text x="1000" y="462">t[7:0]</text></g>
@@ -120,14 +120,14 @@ button:focus-visible,svg .mod:focus-visible{outline:3px solid var(--hot);outline
 
 <g class="mod" data-k="gray" tabindex="0"><rect class="box" x="290" y="300" width="150" height="90" rx="8"/><text x="304" y="326" class="nm">gray（H1）</text><text x="304" y="346" class="sub">u_gray</text><text x="304" y="366" class="sub">RGB → 亮度</text></g>
 <g class="mod" data-k="gauss" tabindex="0"><rect class="box" x="510" y="290" width="200" height="110" rx="8"/><text x="524" y="314" class="nm">gauss（H2）</text><text x="524" y="332" class="sub">u_gauss　3×3 模糊</text><rect class="box" x="524" y="342" width="172" height="44" rx="6" style="stroke-dasharray:4 3"/><text x="536" y="362">win3x3（H2）</text><text x="536" y="378" class="sub">在 gauss 裡面，core 不接</text></g>
-<g class="mod" data-k="hist" tabindex="0"><rect class="box" x="790" y="290" width="170" height="110" rx="8"/><text x="804" y="316" class="nm">hist（H3）</text><text x="804" y="336" class="sub">u_hist</text><text x="804" y="356" class="sub">256 格直方圖</text><text x="804" y="374" class="sub">＋亮度總和</text></g>
+<g class="mod" data-k="hist" tabindex="0"><rect class="box" x="790" y="290" width="150" height="110" rx="8"/><text x="804" y="316" class="nm">hist（H3）</text><text x="804" y="336" class="sub">u_hist</text><text x="804" y="356" class="sub">256 格直方圖</text><text x="804" y="374" class="sub">＋亮度總和</text></g>
 <g class="mod" data-k="otsu" tabindex="0"><rect class="box" x="1060" y="290" width="190" height="110" rx="8"/><text x="1074" y="316" class="nm">otsu（H4）</text><text x="1074" y="336" class="sub">u_otsu</text><text x="1074" y="356" class="sub">掃 256 格 → 門檻 t</text></g>
 <g class="mod" data-k="bin" tabindex="0"><rect class="box" x="790" y="520" width="170" height="100" rx="8"/><text x="804" y="546" class="nm">binarize（H5）</text><text x="804" y="566" class="sub">u_bin</text><text x="804" y="586" class="sub">(g>t)^invert</text><text x="804" y="604" class="sub">＋自己數座標</text></g>
 <g class="mod" data-k="ccl" tabindex="0"><rect class="box" x="1060" y="500" width="190" height="140" rx="8"/><text x="1074" y="526" class="nm">ccl（H6）</text><text x="1074" y="546" class="sub">u_ccl</text><text x="1074" y="566" class="sub">連通標記</text><text x="1074" y="584" class="sub">統計表＋等價對</text></g>
 <g class="mod" data-k="fsm" tabindex="0"><rect class="box" x="270" y="770" width="1000" height="140" rx="8"/><text x="290" y="800" class="nm">core 狀態機（H7）</text><text x="290" y="824">IDLE → P1 第一趟（讀 16513 筆：gray→gauss→hist）→ OTSU → P2 第二趟（重讀、重算 gray→gauss→binarize→ccl）→ 寫回 BRAM_OUT → done</text><text x="290" y="848" class="sub">發所有 start／clr 脈衝、等所有 done；產生 BRAM 位址；寫回時用計數器讀 ccl 的兩張表</text><text x="290" y="870" class="sub">拍數不固定的地方一律等 done，不數拍子</text></g>
 </svg>
 </div>
-<figcaption class="hint">點方塊只看它的線；再點一次或點空白處取消。手機上圖可以左右滑。</figcaption>
+<figcaption class="hint">線上寫「A → B」＝兩邊 port 名字不同：左邊模組叫 A、右邊模組叫 B，是同一根線。點方塊只看它的線；再點一次或點空白處取消。手機上圖可以左右滑。</figcaption>
 </figure>
 <div class="leg"><span><i></i>資料（每拍跟著 valid 走）</span><span><i class="d"></i>控制（1 拍脈衝：start、clr、done）</span><span style="color:var(--hot)"><i></i>選取中</span></div>
 </div></main>
