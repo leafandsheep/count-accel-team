@@ -1,0 +1,178 @@
+[
+ {
+  "id": "T01",
+  "title": "[T01] gen_testdata：產生各站測資",
+  "label": "測試",
+  "now": true,
+  "extra": [
+   "新手向"
+  ]
+ },
+ {
+  "id": "T02",
+  "title": "[T02] tb/run.sh：一鍵跑全部 testbench",
+  "label": "測試",
+  "now": true,
+  "extra": [
+   "新手向"
+  ]
+ },
+ {
+  "id": "H1",
+  "title": "[H1] gray_stage.v：RGB → 灰階",
+  "label": "硬體",
+  "now": true,
+  "extra": [
+   "新手向"
+  ]
+ },
+ {
+  "id": "H2",
+  "title": "[H2] win3x3.v＋gauss_stage.v：line buffer＋3×3 高斯",
+  "label": "硬體",
+  "now": true,
+  "extra": []
+ },
+ {
+  "id": "H3",
+  "title": "[H3] hist_stage.v：256 格直方圖",
+  "label": "硬體",
+  "now": true,
+  "extra": []
+ },
+ {
+  "id": "H4",
+  "title": "[H4] otsu_stage.v：從直方圖算出黑白門檻",
+  "label": "硬體",
+  "now": true,
+  "extra": []
+ },
+ {
+  "id": "H5",
+  "title": "[H5] binarize_stage.v：二值化",
+  "label": "硬體",
+  "now": true,
+  "extra": [
+   "新手向"
+  ]
+ },
+ {
+  "id": "H6",
+  "title": "[H6] ccl_stage.v：連通標記第一趟（組長負責）",
+  "label": "硬體",
+  "now": true,
+  "extra": []
+ },
+ {
+  "id": "H7",
+  "title": "[H7] core.v：兩趟掃描控制＋寫回",
+  "label": "硬體",
+  "now": true,
+  "extra": []
+ },
+ {
+  "id": "H8",
+  "title": "[H8] count_ip.v＋tb_ip：AXI-Lite 包裝",
+  "label": "硬體",
+  "now": true,
+  "extra": []
+ },
+ {
+  "id": "I1",
+  "title": "[I1] 整顆 IP 模擬整合",
+  "label": "整合",
+  "now": false,
+  "extra": []
+ },
+ {
+  "id": "S1",
+  "title": "[S1] Vivado：假 IP 走完打包→bitstream→上板",
+  "label": "整合",
+  "now": true,
+  "extra": [
+   "需要板子"
+  ]
+ },
+ {
+  "id": "S2",
+  "title": "[S2] Vivado：真 IP 建置、時序、資源報告",
+  "label": "整合",
+  "now": false,
+  "extra": [
+   "需要板子"
+  ]
+ },
+ {
+  "id": "P1",
+  "title": "[P1] PYNQ 驅動＋notebook 骨架",
+  "label": "軟體",
+  "now": true,
+  "extra": [
+   "需要板子"
+  ]
+ },
+ {
+  "id": "P2",
+  "title": "[P2] 後處理＋畫框顯示",
+  "label": "軟體",
+  "now": true,
+  "extra": [
+   "需要板子"
+  ]
+ },
+ {
+  "id": "P3",
+  "title": "[P3] 純軟體 baseline＋計時",
+  "label": "軟體",
+  "now": true,
+  "extra": [
+   "需要板子"
+  ]
+ },
+ {
+  "id": "P4",
+  "title": "[P4] 效能分析：表＋圖＋瓶頸",
+  "label": "軟體",
+  "now": false,
+  "extra": [
+   "需要板子"
+  ]
+ },
+ {
+  "id": "P5",
+  "title": "[P5] demo 測試照片＋手數答案",
+  "label": "軟體",
+  "now": true,
+  "extra": []
+ },
+ {
+  "id": "G1",
+  "title": "[G1] 報告 PDF 骨架（每人寫自己那節）",
+  "label": "交付",
+  "now": true,
+  "extra": []
+ },
+ {
+  "id": "G2",
+  "title": "[G2] 10 分鐘簡報",
+  "label": "交付",
+  "now": false,
+  "extra": []
+ },
+ {
+  "id": "G3",
+  "title": "[G3] demo 影片",
+  "label": "交付",
+  "now": false,
+  "extra": [
+   "需要板子"
+  ]
+ },
+ {
+  "id": "G4",
+  "title": "[G4] QA 準備（每人自己的模組）",
+  "label": "交付",
+  "now": true,
+  "extra": []
+ }
+]

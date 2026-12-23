@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>物體計數加速器 組員說明書</title>
+<meta name="claude:search" content="FPGA 期末專題的組員說明書：說明一顆在 PYNQ 板上數照片裡有幾個物體的硬體加速器在做什麼、系統架構圖、每個子模組的規格卡與驗收方式。組員在這裡挑一張卡認領、照凍結的 port 表寫 Verilog 和 testbench。像一份工程規格書加任務清單。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#eaf5ef);--mute:light-dark(#4a4a4a,#a9c4b6);
+--em:#00a86b;--emd:light-dark(#007a4e,#3ddc9a);--pink:light-dark(#ffd6e0,#3a1f28);--pinkink:light-dark(#5a1a2b,#ffd6e0);
+--line:light-dark(#0b0b0b,#2b4a3c);--soft:light-dark(#f2faf6,#0a2218)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Schibsted Grotesk","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:900 clamp(32px,5vw,52px)/1.05 "Schibsted Grotesk","Noto Sans TC",sans-serif;margin:0 0 14px}
+h2{font:800 clamp(24px,3vw,34px)/1.15 "Schibsted Grotesk","Noto Sans TC",sans-serif;margin:0 0 16px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+code{font:14px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+a{color:var(--emd)}
+.draft{background:var(--pink);color:var(--pinkink);padding:10px max(5vw,16px);font-weight:600}
+.hero{background:var(--em);color:#fff}
+.hero .lead{font-size:clamp(17px,1.8vw,20px);max-width:60ch}
+.todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:0;margin-top:22px;border:2px solid #fff}
+.todo div{padding:14px 16px;border-right:2px solid #fff}
+.todo div:last-child{border-right:0}
+.todo b{display:block;font-size:28px;line-height:1}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-bottom:2px solid var(--line);white-space:nowrap;background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;padding:8px 0}
+nav a:hover{color:var(--emd)}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block;color:var(--ink)}
+figcaption{color:var(--mute);font-size:15px;margin-top:10px;max-width:80ch}
+.diag{border:2px solid var(--line);padding:clamp(10px,2vw,24px);background:var(--soft)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px}
+.pt{border-top:3px solid var(--em);padding-top:10px}
+.pt b{color:var(--emd)}
+.rules li{margin-bottom:8px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filters button{font:600 15px "Schibsted Grotesk","Noto Sans TC",sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.filters button:focus-visible,summary:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:14px}
+.card{border:2px solid var(--line);background:var(--bg);display:flex;flex-direction:column}
+.card header{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:2px solid var(--line)}
+.card .id{font:800 22px "Schibsted Grotesk",sans-serif}
+.card .diff{color:var(--emd);font-weight:800;white-space:nowrap}
+.card .t{font-weight:700}
+.card dl{margin:0;padding:12px 14px;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 10px;font-size:15px}
+.card dt{color:var(--mute)}
+.card dd{margin:0}
+.card .dep{padding:10px 14px;margin-top:auto;font-size:14px;font-weight:600}
+.card .dep.free{background:var(--em);color:#fff}
+.card .dep.wait{background:var(--pink);color:var(--pinkink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:800}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:0;border:2px solid var(--line)}
+.steps div{padding:14px;border-right:2px solid var(--line)}
+.steps div:last-child{border-right:0;background:var(--em);color:#fff}
+.steps b{display:block;font-size:20px}
+.pinkband{background:var(--pink);color:var(--pinkink)}
+details{border:2px solid var(--line);margin-bottom:10px;background:var(--bg);color:var(--ink)}
+summary{cursor:pointer;padding:12px 14px;font-weight:700;min-height:44px}
+details>div{padding:0 14px 12px}
+footer{border-top:2px solid var(--line);color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.todo div,.steps div{border-right:0;border-bottom:2px solid currentColor}}
+.ilink{display:block;margin-top:.6rem;font-weight:700;color:#00a86b;text-decoration:none}.ilink:hover{text-decoration:underline}</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div class="draft">12-23 發布：22 張卡已開成 issue、每張都有完整規格（repo 的 <code>docs/specs/</code>）。先讀 <code>docs/specs/_共同資訊.md</code>。→ <a href="https://github.com/leafandsheep/count-accel-team/issues" target="_blank" rel="noopener">去認領</a></div>
+
+<section class="band hero">
+<div class="wrap">
+<h1>物體計數加速器：組員說明書</h1>
+<p class="lead">我們要做一顆 FPGA 硬體，放在 PYNQ-Z2 板上，任務是數出一張 128×128 照片裡有幾個物體、每個在哪。演算法的標準答案（golden.py）已經寫好、也驗過了。每個人挑一張卡，照凍結好的介面寫自己的 Verilog 和 testbench，自己 commit。</p>
+<div class="todo">
+<div><b>1/6</b>報告＋demo＋每人 Q&amp;A</div>
+<div><b>挑 1 張卡</b>重卡一張，或中卡兩張</div>
+<div><b>RTL＋tb</b>誰寫模組，誰寫它的 testbench</div>
+<div><b>能講</b>助教看你的 commit 出題</div>
+</div>
+</div>
+</section>
+
+<nav class="scroll" aria-label="章節">
+<a href="#system">系統圖</a><a href="#why">為什麼能平行</a><a href="#rules">規則</a><a href="#cards">任務卡</a><a href="#ports">port 表</a><a href="#decisions">設計決策</a><a href="#timeline">時程</a><a href="#how">怎麼開工</a>
+</nav>
+
+<section class="band" id="system">
+<div class="wrap">
+<h2>照片在系統裡走一趟：兩趟掃描、一次寫回</h2>
+<p>Otsu 要等整張圖的直方圖統計完才算得出門檻，所以硬體要掃兩趟照片：第一趟統計，第二趟標記。</p>
+<div class="diag">
+<figure>
+<svg viewBox="0 0 980 470" role="img" aria-label="系統圖：PS 透過 CDMA 把照片搬進 BRAM_IN，IP 第一趟經灰階、高斯到直方圖，Otsu 算出門檻，第二趟經灰階、高斯、二值化到 CCL，結果寫到 BRAM_OUT，再由 CDMA 搬回 PS 做合併與過濾">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Schibsted Grotesk, Noto Sans TC, sans-serif" font-size="13" fill="currentColor">
+<!-- PS -->
+<rect x="10" y="20" width="150" height="430" fill="none" stroke="currentColor" stroke-width="2"/>
+<text x="85" y="46" text-anchor="middle" font-weight="800" font-size="15">PS（ARM）</text>
+<text x="85" y="68" text-anchor="middle">Jupyter notebook</text>
+<rect x="24" y="90" width="122" height="54" fill="none" stroke="currentColor"/><text x="85" y="113" text-anchor="middle">照片轉</text><text x="85" y="131" text-anchor="middle">[空|R|G|B]</text>
+<rect x="24" y="170" width="122" height="54" fill="none" stroke="currentColor"/><text x="85" y="193" text-anchor="middle">寫 start</text><text x="85" y="211" text-anchor="middle">讀 STATUS</text>
+<rect x="24" y="330" width="122" height="96" fill="#00a86b" stroke="none"/><text x="85" y="356" text-anchor="middle" fill="#fff" font-weight="700">後處理</text><text x="85" y="376" text-anchor="middle" fill="#fff">並查集合併</text><text x="85" y="394" text-anchor="middle" fill="#fff">面積過濾</text><text x="85" y="412" text-anchor="middle" fill="#fff">→ 數量＋框</text>
+<!-- CDMA -->
+<rect x="200" y="90" width="90" height="54" fill="none" stroke="currentColor" stroke-width="2"/><text x="245" y="113" text-anchor="middle" font-weight="700">CDMA</text><text x="245" y="131" text-anchor="middle">搬運</text>
+<line x1="146" y1="117" x2="198" y2="117" stroke="currentColor" marker-end="url(#ar)"/>
+<rect x="320" y="90" width="100" height="54" fill="none" stroke="currentColor" stroke-width="2"/><text x="370" y="113" text-anchor="middle" font-weight="700">BRAM_IN</text><text x="370" y="131" text-anchor="middle">16384 格</text>
+<line x1="290" y1="117" x2="318" y2="117" stroke="currentColor" marker-end="url(#ar)"/>
+<!-- IP box -->
+<rect x="450" y="20" width="520" height="430" fill="none" stroke="#00a86b" stroke-width="3"/>
+<text x="710" y="46" text-anchor="middle" font-weight="800" font-size="15" fill="#00a86b">我們的 IP（count_ip：AXI-Lite 暫存器＋core 主控）</text>
+<!-- pass 1 -->
+<text x="466" y="84" font-weight="700">第一趟</text>
+<rect x="466" y="96" width="80" height="42" fill="none" stroke="currentColor"/><text x="506" y="114" text-anchor="middle">H1 灰階</text><text x="506" y="130" text-anchor="middle" font-size="11">gray</text>
+<rect x="576" y="96" width="96" height="42" fill="none" stroke="currentColor"/><text x="624" y="114" text-anchor="middle">H2 高斯</text><text x="624" y="130" text-anchor="middle" font-size="11">win3x3＋gauss</text>
+<rect x="702" y="96" width="96" height="42" fill="none" stroke="currentColor"/><text x="750" y="114" text-anchor="middle">H3 直方圖</text><text x="750" y="130" text-anchor="middle" font-size="11">256 格</text>
+<line x1="546" y1="117" x2="574" y2="117" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="672" y1="117" x2="700" y2="117" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="420" y1="117" x2="464" y2="117" stroke="currentColor" marker-end="url(#ar)"/>
+<!-- otsu -->
+<rect x="828" y="96" width="120" height="42" fill="#ffd6e0" stroke="currentColor"/><text x="888" y="114" text-anchor="middle" fill="#5a1a2b">H4 Otsu</text><text x="888" y="130" text-anchor="middle" font-size="11" fill="#5a1a2b">掃 256 格→門檻 t</text>
+<line x1="798" y1="117" x2="826" y2="117" stroke="currentColor" marker-end="url(#ar)"/>
+<!-- pass 2 -->
+<text x="466" y="214" font-weight="700">第二趟（重讀照片、重算）</text>
+<rect x="466" y="226" width="80" height="42" fill="none" stroke="currentColor"/><text x="506" y="252" text-anchor="middle">H1 灰階</text>
+<rect x="576" y="226" width="96" height="42" fill="none" stroke="currentColor"/><text x="624" y="252" text-anchor="middle">H2 高斯</text>
+<rect x="702" y="226" width="96" height="42" fill="none" stroke="currentColor"/><text x="750" y="244" text-anchor="middle">H5 二值化</text><text x="750" y="260" text-anchor="middle" font-size="11">g&gt;t</text>
+<rect x="828" y="226" width="120" height="42" fill="#00a86b" stroke="none"/><text x="888" y="244" text-anchor="middle" fill="#fff" font-weight="700">H6 CCL 標記</text><text x="888" y="260" text-anchor="middle" font-size="11" fill="#fff">編號＋統計＋等價對</text>
+<line x1="546" y1="247" x2="574" y2="247" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="672" y1="247" x2="700" y2="247" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="798" y1="247" x2="826" y2="247" stroke="currentColor" marker-end="url(#ar)"/>
+<path d="M888 138 V180 H750 V224" fill="none" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#ar)"/><text x="820" y="174" text-anchor="middle" font-size="12">門檻 t</text>
+<path d="M370 144 V247 H464" fill="none" stroke="currentColor" marker-end="url(#ar)"/><text x="400" y="240" font-size="12">再讀一次</text>
+<!-- writeback -->
+<rect x="702" y="320" width="246" height="54" fill="none" stroke="currentColor"/><text x="825" y="342" text-anchor="middle">H7 core 寫回</text><text x="825" y="360" text-anchor="middle" font-size="12">數量｜門檻｜統計表｜等價對</text>
+<line x1="888" y1="268" x2="888" y2="318" stroke="currentColor" marker-end="url(#ar)"/>
+<rect x="320" y="330" width="100" height="54" fill="none" stroke="currentColor" stroke-width="2"/><text x="370" y="353" text-anchor="middle" font-weight="700">BRAM_OUT</text><text x="370" y="371" text-anchor="middle">結果</text>
+<line x1="700" y1="350" x2="422" y2="355" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="320" y1="372" x2="148" y2="372" stroke="currentColor" marker-end="url(#ar)"/><text x="234" y="364" text-anchor="middle" font-size="12">CDMA 搬回</text>
+<line x1="146" y1="197" x2="448" y2="197" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#ar)"/><text x="300" y="190" text-anchor="middle" font-size="12">AXI-Lite：start／done／invert</text>
+<text x="466" y="424" font-size="12">H8 count_ip：PS 看得到的 4 個暫存器、兩個 BRAM 埠</text>
+</g>
+</svg>
+<figcaption>綠框裡是我們要寫的 IP。灰階、高斯兩站兩趟共用同一份硬體，只是輸出送去不同地方。CCL 只做標記的第一趟，合併等價對留給 PS。</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="band pinkband" id="why">
+<div class="wrap">
+<h2>為什麼每個人可以同時開工，不用等別人</h2>
+<div class="grid2">
+<div class="pt"><b>每站都有自己的標準答案檔</b><p>golden 會把每一站的輸入、輸出各寫一份 <code>.hex</code>，例如 <code>hist_in.hex</code>、<code>hist_out.hex</code>。寫直方圖的人不用等高斯寫完。</p></div>
+<div class="pt"><b>介面先凍結</b><p>每個模組的 port（名字、位寬、哪一拍有效）已經定好。寫 core 的人照 port 表接線，裡面先放空殼就能編。</p></div>
+<div class="pt"><b>Vivado 先用假 IP 練</b><p>做一顆「收到 start 就回 done」的假 IP，把打包到上板整條走完。真 IP 好了再換進去。</p></div>
+<div class="pt"><b>軟體端不需要硬體</b><p>純軟體 baseline、後處理、畫框都直接呼叫 golden.py。</p></div>
+</div>
+<p style="margin-top:14px">真正得排在後面的只有兩件：整顆 IP 模擬（I1）和換真 IP 重跑 bitstream（S2）。</p>
+</div>
+</section>
+
+<section class="band" id="rules">
+<div class="wrap">
+<h2>規則：Q&amp;A 是個人分數，助教看你的 commit 出題</h2>
+<ol class="rules">
+<li><b>誰寫模組，誰寫它的 testbench</b>，一起 commit。繳交的原始碼要含 testbench。</li>
+<li><b>golden.py 是唯一標準答案</b>，不要改它。結果和 golden 不一樣時，錯的是 RTL。</li>
+<li><b>port 不能自己改</b>。要改先在看板上提，大家同意才改，因為會牽動接線的人。</li>
+<li><b>模組內部怎麼寫是你的事</b>：延遲幾拍、用幾個暫存器都可以，下游只看 valid。</li>
+<li><b>驗收＝<code>tb/run.sh 站名</code> 6 張測試圖全 PASS</b>，而且要確認 tb 讀得到檔案（讀不到時期望值和實際值都是 X，會假 PASS）。</li>
+<li><b>Q&amp;A 準備</b>：自己的模組要能從「它在系統裡做什麼」一路講到「這一行 RTL 為什麼這樣寫」。</li>
+<li>Q&amp;A 30%、系統完整性 35%（照提案功能清單評分）、架構與協同 20%、文件簡報 15%。</li>
+</ol>
+</div>
+</section>
+
+<section class="band" id="cards" style="background:var(--soft)">
+<div class="wrap">
+<h2>任務卡：只做核心，延伸先不做</h2>
+<p>綠底＝現在就能開工，粉底＝要等別張卡。認領的方式見<a href="#how">怎麼開工</a>。</p>
+<div class="filters" role="group" aria-label="篩選">
+<button id="f-all" data-f="all" aria-pressed="true">全部</button>
+<button id="f-A" data-f="A">測試基礎</button>
+<button id="f-B" data-f="B">硬體模組</button>
+<button id="f-C" data-f="C">整合</button>
+<button id="f-D" data-f="D">PS 軟體</button>
+<button id="f-E" data-f="E">交付</button>
+</div>
+<div class="cards" id="list"></div>
+</div>
+</section>
+
+<section class="band" id="ports">
+<div class="wrap">
+<h2>凍結的 port 表</h2>
+<p>共同規則：<code>rst</code> 同步、高態有效；<code>start</code>／<code>done</code> 一律 1 拍脈衝；串流只有 <code>valid</code>，沒有 ready、不會停；記憶體同步讀（位址這拍給、資料下一拍出）。像素順序逐列，第 k 格＝(y＝k&gt;&gt;7, x＝k&amp;127)。</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>模組</th><th>輸入</th><th>輸出</th><th>注意</th></tr></thead>
+<tbody id="ptab"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band pinkband" id="decisions">
+<div class="wrap">
+<h2>已經定好的設計決策（Q&amp;A 會問理由）</h2>
+<div id="dec"></div>
+</div>
+</section>
+
+<section class="band" id="timeline">
+<div class="wrap">
+<h2>到 1/6 的時程（暫定）</h2>
+<div class="steps">
+<div><b>12/24–12/27</b>認領、讀規格、跑通 golden 和 run.sh</div>
+<div><b>12/28–1/2</b>各自寫 RTL＋tb，自己的站 PASS</div>
+<div><b>1/3</b>I1 整顆 IP 模擬</div>
+<div><b>1/4</b>S2 真 IP bitstream、上板</div>
+<div><b>1/5</b>效能數據、報告、簡報、demo 影片</div>
+<div><b>1/6</b>報告＋demo＋Q&amp;A</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="how" style="background:var(--soft)">
+<div class="wrap">
+<h2>怎麼開工</h2>
+<div class="grid2">
+<div class="pt"><b>1. 認領</b><p>任務看板：<a href="https://github.com/leafandsheep/count-accel-team/issues" target="_blank" rel="noopener">GitHub Issues</a>（repo：<a href="https://github.com/leafandsheep/count-accel-team" target="_blank" rel="noopener">count-accel-team</a>）。每張卡下面也有直接連到它 issue 的連結。要做哪張，就把自己 assign 到那張 issue。有問題在 issue 底下留言。</p></div>
+<div class="pt"><b>2. 環境</b><p>Python 3＋numpy＋Pillow 跑 golden；Icarus Verilog（<code>iverilog</code>）跑模擬。Windows 可以用 WSL。</p></div>
+<div class="pt"><b>3. 跑一次</b><pre><code>python golden/gen_testdata.py   # 產每站的 hex
+tb/run.sh hist                  # 跑 tb_hist × 6 張圖
+tb/run.sh hist coins            # 只跑 coins</code></pre></div>
+<div class="pt"><b>4. 交</b><p>自己的 <code>rtl/xxx.v</code>＋<code>tb/tb_xxx.v</code> commit 到專題 repo，commit 訊息寫清楚做了什麼（助教會看）。</p></div>
+</div>
+<details><summary>測試資料檔名對照（tb 只讀自己站名開頭的檔）</summary><div>
+<p><code>gray_in/out</code>｜<code>win3x3_in/out/out_border</code>｜<code>gauss_in/out</code>｜<code>hist_in/out/out_S</code>｜<code>otsu_in/in_S/out</code>｜<code>binarize_in/in_t/in_inv/out</code>｜<code>ccl_in/out_labels/out_stats/out_pairs/out_cnt/out_ovf</code>｜<code>ip_in/ip_out/ip_cfg</code>。6 張圖：black、edge、ushape、dots、coins、coins_inv，各一個子資料夾 <code>tb/data/&lt;圖名&gt;/</code>。格式：一行一個值、十六進位、固定位數，給 <code>$readmemh</code>。</p>
+</div></details>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">規格出處：golden.py、port 表與合約（docs/01、02）、各卡規格（docs/specs/）。</div></footer>
+
+<script>
+{
+const cards=[
+{id:'T01',g:'A',t:'gen_testdata.py 的 gen_one、main',d:'★★',dep:'',what:'呼叫 golden 各站，把每站輸入、輸出寫成 hex（6 張圖）',gold:'golden.py 全部（只呼叫，不重寫）',io:'圖 → tb/data/<圖名>/站名_in.hex、站名_out.hex',ok:'SPEC_gen_testdata.md 的驗收錨點表全對',qa:'為什麼上一站的 out 和下一站的 in 要各寫一份'},
+{id:'T02',g:'A',t:'tb/run.sh 一鍵跑全部',d:'★',dep:'',what:'產測資＋iverilog 跑所有 tb，可指定單站、單圖，印 PASS/FAIL 總表',gold:'—',io:'—',ok:'空 tb 也能跑完、印總表',qa:'怎麼防止 tb 讀不到檔還印 PASS'},
+{id:'H1',g:'B',t:'gray_stage.v 灰階',d:'★',dep:'',what:'RGB → 亮度',gold:'gray()',io:'in_rgb 32 [空|R|G|B] → out_g 8＋valid',ok:'tb_gray 6 張圖 PASS',qa:'77、150、29 怎麼來；乘法要幾拍'},
+{id:'H2',g:'B',t:'win3x3.v＋gauss_stage.v 高斯',d:'★★',dep:'',what:'兩行 line buffer 組 3×3 窗 → [1 2 1;2 4 2;1 2 1]>>4，最外圈輸出原值',gold:'window3x3()、gauss()',io:'亮度串流 → 72 bit 窗＋border → 模糊亮度',ok:'tb_win3x3、tb_gauss PASS（含隨機空拍）',qa:'line buffer 為什麼是兩行；最後 129 格怎麼推出來'},
+{id:'H3',g:'B',t:'hist_stage.v 直方圖',d:'★★',dep:'',what:'256 格計數＋亮度總和，每張圖前先清表',gold:'hist()',io:'亮度串流 → 256×15 表（給 Otsu 讀）＋S_total 22',ok:'tb_hist PASS，連跑兩張證明清表有效',qa:'讀改寫晚一拍，連續同值為什麼要轉送'},
+{id:'H4',g:'B',t:'otsu_stage.v＋tb_otsu',d:'★★',dep:'',what:'自己寫 Otsu 硬體（交叉相乘、乘法拆拍）＋兩支 testbench',gold:'otsu()',io:'直方圖表 → 門檻 t 8',ok:'tb_otsu、tb_hist_otsu PASS；≥ 突變要 FAIL；能講自己的狀態機',qa:'為什麼用交叉相乘比大小、不用除法；位寬怎麼算'},
+{id:'H5',g:'B',t:'binarize_stage.v 二值化',d:'★',dep:'',what:'(g > t) XOR invert，並自己數座標',gold:'binarize()',io:'亮度＋t＋invert → 1 bit＋(y,x)',ok:'tb_binarize PASS（含座標）',qa:'invert 是給什麼照片用的'},
+{id:'H6',g:'B',t:'ccl_stage.v 連通標記',d:'★★★',dep:'',what:'8-連通第一趟：暫時編號、統計表（面積＋框）、等價對、溢位旗標',gold:'ccl()',io:'二值串流 → 統計表 4096×43、等價對 4096×26（done 後讀）',ok:'tb_ccl 逐格比編號圖＋統計表＋等價對 PASS',qa:'一格最多 3 筆等價對但每拍只能寫 1 筆，怎麼辦；統計表讀改寫'},
+{id:'H7',g:'B',t:'core.v 主控',d:'★★',dep:'',what:'兩趟掃描的 FSM、讀 BRAM_IN、串所有站、寫回 BRAM_OUT、數 CYCLES',gold:'run_all() 流程',io:'start → … → done；BRAM 讀寫埠',ok:'先接空殼能編；I1 時整顆 PASS',qa:'為什麼要兩趟；寫回的版面怎麼排'},
+{id:'H8',g:'B',t:'count_ip.v＋tb_ip.v',d:'★★',dep:'',what:'AXI-Lite 4 個暫存器、四步握手、兩個 BRAM 埠',gold:'27_ §一 暫存器表',io:'AXI-Lite ↔ core',ok:'tb_ip 寫再讀、握手後 done 清掉',qa:'STATUS 為什麼讀到的不是 slv_reg；四步握手每一步'},
+{id:'I1',g:'C',t:'整顆 IP 模擬',d:'★★',dep:'H1–H8',what:'tb_ip 從 start 跑到 done，比 BRAM_OUT 每一格',gold:'ip_out.hex',io:'—',ok:'6 張圖 BRAM_OUT 全對',qa:'CYCLES 拆成哪幾段'},
+{id:'S1',g:'C',t:'Vivado 先用假 IP 走全程',d:'★★',dep:'',what:'打包 → block design（PS＋CDMA＋BRAM×2）→ bitstream → 上板',gold:'—',io:'—',ok:'notebook 寫 start、讀得到 done',qa:'GP0 和 HP0 差在哪；位址怎麼定'},
+{id:'S2',g:'C',t:'換真 IP、匯出報告',d:'★★',dep:'I1、S1',what:'重跑 bitstream，匯出 utilization／timing report',gold:'—',io:'—',ok:'timing 過、報告進 repo',qa:'用了多少 BRAM、為什麼'},
+{id:'P1',g:'D',t:'notebook 驅動',d:'★★',dep:'上板要 S1',what:'載 overlay、照片進 DDR、CDMA 搬、握手、讀 BRAM_OUT、解析',gold:'parse 對 ip_out.hex',io:'—',ok:'解析函式拿 golden 輸出測過',qa:'flush 和 invalidate 各在什麼時候'},
+{id:'P2',g:'D',t:'後處理＋畫框',d:'★',dep:'',what:'呼叫 golden postprocess，原圖畫框、印數量',gold:'postprocess()',io:'—',ok:'coins 畫出 10 個框',qa:'為什麼合併放在 PS 做'},
+{id:'P3',g:'D',t:'純軟體 baseline＋計時',d:'★★',dep:'',what:'同一套演算法全在 ARM 跑，量時間（中位數）',gold:'run_all()',io:'—',ok:'板上量得出毫秒數',qa:'gauss 先建整張窗表會讓軟體變慢，怎麼避免加速比灌水'},
+{id:'P4',g:'D',t:'效能分析',d:'★★',dep:'P1、P3、S2',what:'硬體 CYCLES vs 軟體，拆搬運／運算／後處理',gold:'—',io:'—',ok:'報告用的表和圖',qa:'瓶頸在哪一段'},
+{id:'P5',g:'D',t:'demo 測試照片',d:'★',dep:'背景問題組內定',what:'拍照、縮 128、每張手數答案',gold:'run_all() 數量＝手數',io:'—',ok:'至少 3 張',qa:'哪種照片 Otsu 會失敗'},
+{id:'G1',g:'E',t:'報告 PDF',d:'全員',dep:'各卡',what:'架構、分工、AXI、效能與資源、問題與解法、AI 揭露；每人寫自己卡那節',gold:'—',io:'—',ok:'—',qa:'—'},
+{id:'G2',g:'E',t:'10 分鐘簡報',d:'全員',dep:'G1',what:'demo 影片、架構圖、分工、效能',gold:'—',io:'—',ok:'—',qa:'—'},
+{id:'G3',g:'E',t:'demo 影片',d:'1 人',dep:'S2、P2',what:'錄上板跑 coins 數出 10 個',gold:'—',io:'—',ok:'—',qa:'—'},
+{id:'G4',g:'E',t:'每人 Q&A 準備',d:'全員',dep:'各自',what:'自己的模組從架構講到 RTL 取捨',gold:'—',io:'—',ok:'—',qa:'—'}
+];
+const ports=[
+['gray_stage','in_valid, in_rgb[31:0]','out_valid, out_g[7:0]','不需要 start'],
+['win3x3','start, in_valid, in_g[7:0]','out_valid, out_win[71:0], out_border','左上在最高位；每趟餵 16384＋129 筆，剛好輸出 16384 筆'],
+['gauss_stage','start, in_valid, in_g[7:0]','out_valid, out_g[7:0]','內含 win3x3；border 格輸出中心值'],
+['hist_stage','clr, in_valid, in_g[7:0], rd_addr[7:0]','clr_done, done, S_total[21:0], rd_data[14:0]','clr 清表；收滿 16384 筆後 done'],
+['otsu_stage','start, h_data[14:0], S_total[21:0]','h_addr[7:0], t[7:0], done','H4'],
+['binarize_stage','start, t[7:0], invert, in_valid, in_g[7:0]','out_valid, out_b, out_y[6:0], out_x[6:0]','start 把座標歸零'],
+['ccl_stage','start, in_valid, in_b, in_y, in_x, st_addr[11:0], pr_addr[11:0]','done, n_lab[12:0], n_pair[12:0], ovf, st_data[42:0], pr_data[25:0], dbg_valid, dbg_label[12:0]','st_data＝{面積15,xmin7,xmax7,ymin7,ymax7}；pr_data＝{小號13,大號13}'],
+['core','start, invert, in_data[31:0]','done, ovf, cycles[31:0], in_addr[13:0], out_addr[13:0], out_din[31:0], out_we','寫回版面見 27_ §二'],
+['count_ip','AXI-Lite slave＋BRAM_IN','AXI-Lite slave＋BRAM_OUT','0x00 CTRL、0x04 STATUS{ovf,done}、0x08 CONFIG、0x0C CYCLES；byte 位址＝word×4']
+];
+const dec=[
+['串流不會停，CCL 自己帶佇列','出錯的地方只關在一個模組裡。改成全線可停，6 個模組每個暫存器都要處理「停」。佇列會不會滿用實測決定。'],
+['valid 跟著資料走','改一站內部延遲時，不會逼別人跟著改；下游看 valid 就好，不用數拍數。'],
+['表放在產生它的模組裡，同步讀、晚一拍','FPGA 的 BRAM 本來就是同步讀；非同步讀會被合成成 LUT，吃資源。'],
+['start／done 一律 1 拍脈衝','模組之間最不會被重複觸發。PS 讀不到脈衝，所以只在最外層的 count_ip 轉成位準。'],
+['最後 129 格的補推由 core 做','3×3 窗要看到下一列才能輸出這一列；讓 core 多餵 129 筆，高斯站只要「來了就推」。'],
+['hist 加清表、binarize 加 start','每張圖要從零開始，不然第二張會疊上第一張；座標計數也要歸零。'],
+['照片一格排成 [空|R|G|B]','一格 32 bit 剛好放三個 8 bit 顏色，PS 端一行位移就組好。'],
+['第二趟重讀照片重算，不存高斯圖','省一塊 16 KB 的緩衝；代價是多算一次灰階和高斯，但每拍一格，時間只多一趟。'],
+['測試資料一行一個值、固定位數十六進位','給 Verilog 的 $readmemh 直接讀；多輸出的站一個變數一個檔。']
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list=document.getElementById('list');
+const ISSUE={'T01':1,'T02':2,'H1':3,'H2':4,'H3':5,'H4':6,'H5':7,'H6':8,'H7':9,'H8':10,'I1':11,'S1':12,'S2':13,'P1':14,'P2':15,'P3':16,'P4':17,'P5':18,'G1':19,'G2':20,'G3':21,'G4':22};
+const draw=f=>{list.innerHTML=cards.filter(c=>f==='all'||c.g===f).map(c=>`<article class="card"><header><div><div class="id">${esc(c.id)}</div><div class="t">${esc(c.t)}</div></div><div class="diff">${esc(c.d)}</div></header><dl><dt>做什麼</dt><dd>${esc(c.what)}</dd><dt>對照</dt><dd>${esc(c.gold)}</dd><dt>輸入輸出</dt><dd>${esc(c.io)}</dd><dt>驗收</dt><dd>${esc(c.ok)}</dd><dt>QA 會問</dt><dd>${esc(c.qa)}</dd></dl><div class="dep ${c.dep?'wait':'free'}">${c.dep?'等：'+esc(c.dep):'現在就能開工'}</div>${ISSUE[c.id]?`<a class="ilink" href="https://github.com/leafandsheep/count-accel-team/issues/${ISSUE[c.id]}" target="_blank" rel="noopener">認領／看規格 → issue #${ISSUE[c.id]}</a>`:''}</article>`).join('')};
+draw('all');
+document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw(b.dataset.f)}));
+document.getElementById('ptab').innerHTML=ports.map(r=>`<tr>${r.map((v,i)=>`<td>${i===0?'<b>'+esc(v)+'</b>':'<code>'+esc(v)+'</code>'}</td>`).join('').replace(/<td><code>([^<]*)<\/code><\/td>$/,'<td>$1</td>')}</tr>`).join('');
+document.getElementById('dec').innerHTML=dec.map(([q,a])=>`<details><summary>${esc(q)}</summary><div><p>${esc(a)}</p></div></details>`).join('');
+addEventListener('claude:export',e=>e.detail.setRows('#list',cards.map(c=>({卡:c.id,標題:c.t,難度:c.d,做什麼:c.what,對照:c.gold,輸入輸出:c.io,驗收:c.ok,QA:c.qa,等誰:c.dep||'無'}))));
+}
+</script>
+</body>
+</html>

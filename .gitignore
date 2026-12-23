@@ -1,0 +1,11 @@
+tb/data/
+build/
+__pycache__/
+.DS_Store
+vivado.log
+vivado.jou
+*.str
+count_proj/
+pkg_proj/
+pynq/photos/raw/
+.vscode/
