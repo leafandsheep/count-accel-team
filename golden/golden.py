@@ -1,5 +1,4 @@
 # golden.py：物體計數的整數版演算法（標準答案＋板上 baseline）
-# 規格見 期末專題/27_介面約定_草案.md
 
 import numpy as np
 

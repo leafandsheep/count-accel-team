@@ -1,5 +1,4 @@
 # gen_testdata.py：用 golden 產生每一站 tb 的 in／out .hex（run.sh 第一步）
-# 規格見 期末專題/27_介面約定_草案.md 第七節
 #
 # 角色：只「呼叫」golden.py 的各站函式，不重寫演算法；完全不碰 Icarus
 # 每一站：存 站名_in.hex → 呼叫該站 golden → 存 站名_out.hex → 結果（Python 陣列）直接交給下一站
@@ -7,6 +6,7 @@
 
 import numpy as np
 from PIL import Image
+import sys
 
 def write_hex(path, arr, digits):
     """寫 hex
@@ -17,7 +17,7 @@ def write_hex(path, arr, digits):
     """
 
     flaaat = np.asarray(arr).flatten()
-    if(not(np.issubdtype(flaaat.dtype, np.integer))):
+    if(flaaat.dtype != object and not(np.issubdtype(flaaat.dtype, np.integer))):
         raise TypeError("跑進小數啦")
     
     with open(path,"w") as f:   
@@ -75,9 +75,9 @@ def make_images():
 
 
     
+from golden import pack_rgb,gray,window3x3,gauss,hist,otsu,binarize,ccl
 
-
-def gen_one(name, rgb):
+def gen_one(name, rgb,invert=0):
     """一張圖跑完全部站
     輸入 name：圖名（決定子資料夾）
          rgb ：128×128×3
@@ -85,14 +85,96 @@ def gen_one(name, rgb):
     順序：pack_rgb → gray → window3x3 → gauss → hist → otsu → binarize → ccl
     待定：多輸出站的檔名（hist 的 h／S_total、ccl 的 stats／pairs／labels）、win3x3 的檔案格式
     """
-    pass
+    d = os.path.join(Here,'..','tb','data',name)
+    os.makedirs(d,exist_ok= True)
 
 
+    px = pack_rgb(rgb)
+    write_hex(os.path.join(d,"gray_in.hex"),px,8)
+    gr = gray(px)
+    write_hex(os.path.join(d,'gray_out.hex'),gr,2)
+
+    write_hex(os.path.join(d,'gauss_in.hex'),gr,2)
+    write_hex(os.path.join(d,'win3x3_in.hex'),gr,2)
+    win33, border = window3x3(gr)
+
+    w_pack = np.zeros((128,128), dtype=object)
+    for y in range(128):
+        for x in range(128):
+            v = 0
+            for k in range(9):
+                v = (v << 8) | int(win33[y][x][k])
+            w_pack[y][x] = v
+    write_hex(os.path.join(d,'win3x3_out.hex'), w_pack, 18)
+    write_hex(os.path.join(d,'win3x3_out_border.hex'),border,1)
+
+    
+    gau = gauss(gr)
+    write_hex(os.path.join(d,'gauss_out.hex'),gau,2)
+    write_hex(os.path.join(d,'hist_in.hex'),gau,2)
+
+    h,Stotal = hist(gau)
+    write_hex(os.path.join(d,'hist_out.hex'),h,4)
+    write_hex(os.path.join(d,'hist_out_S.hex'),Stotal,6)
+
+    write_hex(os.path.join(d,'otsu_in.hex'),h,4)
+    write_hex(os.path.join(d,'otsu_in_S.hex'),Stotal,6)
+    t =  otsu(h,Stotal)
+    write_hex(os.path.join(d,'otsu_out.hex'),t,2)
+
+    write_hex(os.path.join(d,'binarize_in.hex'),gau,2)
+    write_hex(os.path.join(d,'binarize_in_t.hex'),t,2)
+    write_hex(os.path.join(d,'binarize_in_inv.hex'),invert,1)
+    bi = binarize(gau,t,invert )
+    write_hex(os.path.join(d,'binarize_out.hex'),bi,1)
+    write_hex(os.path.join(d,'ccl_in.hex'),bi,1)
+    stats,pairs,labeled,ovf  = ccl(bi)
+
+
+    st_pack = [(int(a)<<28) | (int(xmn)<<21) | (int(xmx)<<14) | (int(ymn)<<7) | int(ymx)
+        for a, xmn, xmx, ymn, ymx in stats]
+    write_hex(os.path.join(d,'ccl_out_stats.hex'), np.array(st_pack, dtype=object), 11)
+
+    pr_pack = [(int(s)<<13) | int(b) for s, b in pairs]
+    write_hex(os.path.join(d,'ccl_out_pairs.hex'), np.array(pr_pack, dtype=object), 7)
+
+    write_hex(os.path.join(d,'ccl_out_labels.hex'),labeled,4)
+    write_hex(os.path.join(d,'ccl_out_ovf.hex'),ovf,1)
+    write_hex(os.path.join(d,'ccl_out_cnt.hex'),[len(stats),len(pairs)],4)
+
+    write_hex(os.path.join(d,'ip_in.hex'), px, 8)
+    ip_out = [len(stats), len(pairs), int(t), 0]
+    for a, xmn, xmx, ymn, ymx in stats:
+        ip_out.append(int(a))
+        ip_out.append((int(xmn)<<24) | (int(xmx)<<16) | (int(ymn)<<8) | int(ymx))
+    for s, b in pairs:
+        ip_out.append((int(s)<<16) | int(b))
+    write_hex(os.path.join(d,'ip_out.hex'), np.array(ip_out, dtype=object), 8)
+
+    write_hex(os.path.join(d,'ip_cfg.hex'), [invert, len(ip_out), ovf], 8)
+    
+    
 def main():
-    """迴圈：清單裡有幾張就跑幾張
-    輸入 （命令列，可選）圖名
-         不給 → 清單 = make_images() 的全部 5 張
-         給   → 清單 = 只有那一張（其他子資料夾不動，舊 hex 保留）
-    對清單裡每一張呼叫 gen_one
-    """
-    pass
+    imgs = make_images()
+    imgs['coins_inv'] = 255 - imgs['coins']
+    inv = {'coins_inv': 1}              # 只有 coins_inv 用 invert=1，其他都是 0
+
+    if len(sys.argv) == 1:
+        names = list(imgs.keys())       # 沒給參數 → 6 張全做
+    else:
+        names = sys.argv[1:]            # 有給 → 只做給的那幾張
+
+    bad = [n for n in names if n not in imgs]
+    if bad:
+        print("不存在的圖名:", bad)
+        print("可用的圖名:", list(imgs.keys()))
+        sys.exit(1)
+
+    for n in names:
+        gen_one(n, imgs[n], inv.get(n, 0))
+        print(n, "done")
+
+
+
+if __name__ == "__main__":
+    main()
