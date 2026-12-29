@@ -12,7 +12,7 @@ module ccl_stage (
     input  wire        in_b,
     input  wire [6:0]  in_y,
     input  wire [6:0]  in_x,
-    input  wire [11:0] st_addr,     // 讀統計表：給 L−1 → 下一拍 st_data 是第 L 號
+    input  wire [11:0] st_addr,      // 讀統計表：給 L−1 → 下一拍 st_data 是第 L 號
     input  wire [11:0] pr_addr,     // 讀等價對：給 i → 下一拍 pr_data 是第 i 筆
     output reg         done,        // 1 拍脈衝：第 16384 筆處理完且內部佇列清空
     output reg  [12:0] n_lab,       // 暫時號碼個數（done 後有效）
@@ -36,6 +36,12 @@ module ccl_stage (
     reg b1;
     reg [12:0]label_cnt; //記到第幾個號
 
+    reg v2,is_new2;
+    reg [6:0] x2,y2;
+    reg [12:0] label2; //第二拍元素有這些
+
+    reg [42:0] st_mem [4095:0];
+
 
     wire [12:0] am_ul =  (x1==0||y1==0) ? 0 : up_left_r; //am_ul 是aftermask的左上
     wire [12:0] am_u =  (y1==0) ? 0 : up_r;
@@ -55,6 +61,20 @@ module ccl_stage (
     wire is_new = (b1 ==1&& m3 == 13'h1FFF)?1:0; 
     wire [12:0] label = (b1==0)? 0:((m3 == 13'h1FFF)? label_cnt+1 :m3);
 
+    wire [14:0] obj_area = st_data[42:28];
+    wire [6:0] obj_xmin = st_data[27:21];
+    wire [6:0] obj_xmax = st_data[20:14];
+    wire [6:0] obj_ymin = st_data[13:7];
+    wire [6:0] obj_ymax = st_data[6:0]; //從st_mem讀出的單次 用以更新
+
+    wire [14:0] new_area = obj_area+1;
+    wire [6:0] new_xmin = (obj_xmin>x2)?x2:obj_xmin;
+    wire [6:0] new_xmax = (obj_xmax<x2)?x2:obj_xmax;
+    wire [6:0] new_ymin = (obj_ymin>y2)?y2:obj_ymin;
+    wire [6:0] new_ymax = (obj_ymax<y2)?y2:obj_ymax;
+
+
+
     // TODO：照規格寫你的邏輯
     always @(posedge clk) begin
         if(rst) begin
@@ -66,6 +86,8 @@ module ccl_stage (
             dbg_valid<=0;
             dbg_label<=0;
             label_cnt <=0;
+            v2<=0;
+            
         end
         else if(start)begin
             done<=0;
@@ -76,6 +98,7 @@ module ccl_stage (
             dbg_valid<=0;
             dbg_label<=0;
             label_cnt <=0;
+            v2<=0;
         end
         else begin
             v1 <=in_valid ;
@@ -83,11 +106,14 @@ module ccl_stage (
             x1<=in_x;
             y1<=in_y;//t+1拍算號時 要記錄上一步的x y
             b1<=in_b;
+            v2<=v1;
+            
 
             if(is_new&&v1)begin
                 label_cnt <= label_cnt +1;
-            end
 
+            end
+            n_lab<= label_cnt;
             if(v1)begin
                 up_left_r <=up_r;
                 up_r<= up_right_r;
@@ -96,7 +122,18 @@ module ccl_stage (
                 //最後輸出tb要看的
                 
                 dbg_label <= label;
+ 
+                is_new2<=is_new;
+                x2<=x1;
+                y2<=y1;
+                label2<=label;
+               
+
+
+
             end
+
+
 
         end
     end
@@ -105,9 +142,28 @@ module ccl_stage (
             up_right_r<=lb[addr_lb] ;
         end
         if(v1) lb[x1]<=label;
-        
     end
-    
+    always @(posedge clk ) begin
+        if(!v1)begin
+            st_data <= st_mem[st_addr];
+                
+        end
+        if(v1&&(label!=0))begin
+            if(v2&&label==label2)begin
+                if(is_new2) st_data<={15'd1,x2,x2,y2,y2};
+                else st_data <= {new_area,new_xmin,new_xmax,new_ymin,new_ymax};
+            end
+            else st_data<=st_mem[label-1];
+        end
+        if(v2&&(label2!=0))begin
+            if(is_new2==1)begin
+                st_mem[label2-1]<={15'd1,x2,x2,y2,y2};
+            end
+            
+
+            else st_mem[label2-1]<={new_area,new_xmin,new_xmax,new_ymin,new_ymax};
+        end
+    end
 
 
 
