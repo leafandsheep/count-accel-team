@@ -59,6 +59,134 @@ module count_ip (
     input      [31:0] bram_out_dout
 );
 
-    // TODO：照規格寫你的邏輯
+
+    // Clock and Reset
+    wire clk = s_axi_aclk;
+    wire rst = ~s_axi_aresetn;
+
+    // Internal registers
+    reg [31:0] reg_ctrl, reg_cfg;
+    reg start_d, busy, done_lvl;
+
+    // Core signals
+    wire core_done, ovf, out_we;
+    wire [31:0] cycles, out_din;
+    wire [13:0] in_addr, out_addr;
+
+    // Start pulse and done control
+    wire start_pulse = reg_ctrl[0] & ~start_d
+                      & ~busy & ~done_lvl;
+
+    always @(posedge clk) begin
+        if (rst) begin
+            start_d  <= 0;
+            busy     <= 0;
+            done_lvl <= 0;
+        end else begin
+            start_d <= reg_ctrl[0];
+
+            if (start_pulse)
+                busy <= 1;
+
+            if (core_done) begin
+                busy     <= 0;
+                done_lvl <= 1;
+            end else if (done_lvl && !reg_ctrl[0])
+                done_lvl <= 0;
+        end
+    end
+
+    // Core instance
+    core u_core (
+        .clk(clk),
+        .rst(rst),
+        .start(start_pulse),
+        .invert(reg_cfg[0]),
+        .done(core_done),
+        .ovf(ovf),
+        .cycles(cycles),
+        .in_addr(in_addr),
+        .in_data(bram_in_dout),
+        .out_addr(out_addr),
+        .out_din(out_din),
+        .out_we(out_we)
+    );
+
+    // BRAM input
+    assign bram_in_clk  = clk;
+    assign bram_in_rst  = rst;
+    assign bram_in_addr = {16'd0, in_addr, 2'b00};
+    assign bram_in_en   = 1'b1;
+    assign bram_in_we   = 4'h0;
+    assign bram_in_din  = 32'd0;
+
+    // BRAM output
+    assign bram_out_clk  = clk;
+    assign bram_out_rst  = rst;
+    assign bram_out_addr = {16'd0, out_addr, 2'b00};
+    assign bram_out_en   = out_we;
+    assign bram_out_we   = {4{out_we}};
+    assign bram_out_din  = out_din;
+
+    // AXI response
+    assign s_axi_bresp = 2'b00;
+    assign s_axi_rresp = 2'b00;
+
+    // AXI-Lite write channel
+    always @(posedge clk) begin
+        if (rst) begin
+            reg_ctrl      <= 0;
+            reg_cfg       <= 0;
+            s_axi_awready <= 0;
+            s_axi_wready  <= 0;
+            s_axi_bvalid  <= 0;
+        end else begin
+            s_axi_awready <= 0;
+            s_axi_wready  <= 0;
+
+            if (s_axi_awvalid && s_axi_wvalid &&
+                !s_axi_awready && !s_axi_bvalid) begin
+
+                s_axi_awready <= 1;
+                s_axi_wready  <= 1;
+                s_axi_bvalid  <= 1;
+
+                case (s_axi_awaddr[3:2])
+                    2'd0: reg_ctrl <= s_axi_wdata;
+                    2'd2: reg_cfg  <= s_axi_wdata;
+                    default: ;
+                endcase
+
+            end else if (s_axi_bvalid && s_axi_bready)
+                s_axi_bvalid <= 0;
+        end
+    end
+
+    // AXI-Lite read channel
+    always @(posedge clk) begin
+        if (rst) begin
+            s_axi_arready <= 0;
+            s_axi_rvalid  <= 0;
+            s_axi_rdata   <= 0;
+        end else begin
+            s_axi_arready <= 0;
+
+            if (s_axi_arvalid && !s_axi_arready &&
+                !s_axi_rvalid) begin
+
+                s_axi_arready <= 1;
+                s_axi_rvalid  <= 1;
+
+                case (s_axi_araddr[3:2])
+                    2'd0: s_axi_rdata <= reg_ctrl;
+                    2'd1: s_axi_rdata <= {30'd0, ovf, done_lvl};
+                    2'd2: s_axi_rdata <= reg_cfg;
+                    2'd3: s_axi_rdata <= cycles;
+                endcase
+
+            end else if (s_axi_rvalid && s_axi_rready)
+                s_axi_rvalid <= 0;
+        end
+    end
 
 endmodule
