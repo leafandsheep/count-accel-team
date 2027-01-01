@@ -162,5 +162,5 @@ tb/run.sh dummy
 6. **編譯失敗算 1 個 FAIL**（不是 6 個），總表照實際項數算。
 7. **dummy 不進預設清單**：`tb/run.sh`（不給參數）只跑 8 個真的站；dummy 只有明確打 `tb/run.sh dummy` 才跑。驗收完把 dummy 那列刪掉或保留皆可，保留的話加註解。
 8. 驗收 #3 的「打錯一個字」請用**語法錯誤**（例如把 `endmodule` 刪掉）：iverilog 對打錯的系統任務名（例如 `$finishh`）不會編譯失敗，只會跑出 `(no result)`——這也是對的行為。
-9. 預設清單的 8 個站不含 `hist_otsu`（那支是手動跑的整合測試）。
+9. 預設清單就是這 8 個站（原本的 hist_otsu 整合測試 1-1 已拿掉）。
 10. **commit**：只 commit `tb/run.sh`（和 tb_dummy.v，若保留）。訊息「T02: run.sh」。repo 照組長公布的，沒特別說就在 main 上 commit 後 push。

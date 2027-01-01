@@ -356,7 +356,6 @@ for i in black edge ushape dots coins coins_inv; do for g in 0 1; do
 | 6 | 刻意弄壞 3：暫時拿掉「只收 16384 筆」的限制 | 第 2 趟 FAIL（h[1] 多 300）；改回來 |
 | 7 | `vvp -n build/tb_hist +IMG=nothing` | 印「答案檔沒讀到」、FAIL（**不能 PASS**） |
 | 8 | 全部改回後再跑 #2、#3 | 全 PASS，commit 2 個檔 |
-| 9 | H4 卡的 `rtl/otsu_stage.v` 和 `tb/tb_hist_otsu.v` 都存在時 | `iverilog -g2012 -o build/tb_hist_otsu rtl/hist_stage.v rtl/otsu_stage.v tb/tb_hist_otsu.v` 後 6 張圖 PASS（證明你的表能被 Otsu 正確讀；還沒有就跳過，在 issue 註明） |
 
 ---
 
@@ -396,4 +395,4 @@ for i in black edge ushape dots coins coins_inv; do for g in 0 1; do
 - **commit**：只 commit 自己卡的 rtl 與 tb，不要 commit `build/`、`tb/data/`。訊息「H?: 做了什麼」。repo 照組長公布的，沒特別說就在 main 上 commit 後 push。
 - **驗收「clr 不清表」那項**：模擬裡記憶體一開始是 X，所以拿掉清表後**三趟都會 FAIL**（不只第 3 趟）。只要有 FAIL 就算這項通過。
 - **名字對不上不是錯**：你的讀表口叫 `rd_addr`／`rd_data`，Otsu 那邊叫 `h_addr`／`h_data`，由 core 把它們接起來（`.rd_addr(h_addr), .rd_data(h_data)`）。你照本規格 §3 的名字即可。
-- `rtl/otsu_stage.v` 和 `tb/tb_hist_otsu.v` 都是 H4 卡寫的；你的 repo 裡還沒有就跳過那項，在 issue 註明「等 H4」。
+- （1-1 組長決定）原本的驗收 #9 tb_hist_otsu 已拿掉；你的表能不能被 Otsu 正確讀，由 I1 整合測試檢查。

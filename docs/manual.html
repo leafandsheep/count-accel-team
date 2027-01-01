@@ -264,7 +264,7 @@ const cards=[
 {id:'H1',g:'B',t:'gray_stage.v 灰階',d:'★',dep:'',what:'RGB → 亮度',gold:'gray()',io:'in_rgb 32 [空|R|G|B] → out_g 8＋valid',ok:'tb_gray 6 張圖 PASS',qa:'77、150、29 怎麼來；乘法要幾拍'},
 {id:'H2',g:'B',t:'win3x3.v＋gauss_stage.v 高斯',d:'★★',dep:'',what:'兩行 line buffer 組 3×3 窗 → [1 2 1;2 4 2;1 2 1]>>4，最外圈輸出原值',gold:'window3x3()、gauss()',io:'亮度串流 → 72 bit 窗＋border → 模糊亮度',ok:'tb_win3x3、tb_gauss PASS（含隨機空拍）',qa:'line buffer 為什麼是兩行；最後 129 格怎麼推出來'},
 {id:'H3',g:'B',t:'hist_stage.v 直方圖',d:'★★',dep:'',what:'256 格計數＋亮度總和，每張圖前先清表',gold:'hist()',io:'亮度串流 → 256×15 表（給 Otsu 讀）＋S_total 22',ok:'tb_hist PASS，連跑兩張證明清表有效',qa:'讀改寫晚一拍，連續同值為什麼要轉送'},
-{id:'H4',g:'B',t:'otsu_stage.v＋tb_otsu',d:'★★',dep:'',what:'自己寫 Otsu 硬體（交叉相乘、乘法拆拍）＋兩支 testbench',gold:'otsu()',io:'直方圖表 → 門檻 t 8',ok:'tb_otsu、tb_hist_otsu PASS；≥ 突變要 FAIL；能講自己的狀態機',qa:'為什麼用交叉相乘比大小、不用除法；位寬怎麼算'},
+{id:'H4',g:'B',t:'otsu_stage.v＋tb_otsu',d:'★★',dep:'',what:'自己寫 Otsu 硬體（交叉相乘、乘法拆拍）＋testbench',gold:'otsu()',io:'直方圖表 → 門檻 t 8',ok:'tb_otsu PASS（照片＋合成 A/B/C/E）；≥ 突變要 FAIL；能講自己的狀態機',qa:'為什麼用交叉相乘比大小、不用除法；位寬怎麼算'},
 {id:'H5',g:'B',t:'binarize_stage.v 二值化',d:'★',dep:'',what:'(g > t) XOR invert，並自己數座標',gold:'binarize()',io:'亮度＋t＋invert → 1 bit＋(y,x)',ok:'tb_binarize PASS（含座標）',qa:'invert 是給什麼照片用的'},
 {id:'H6',g:'B',t:'ccl_stage.v 連通標記',d:'★★★',dep:'',what:'8-連通第一趟：暫時編號、統計表（面積＋框）、等價對、溢位旗標',gold:'ccl()',io:'二值串流 → 統計表 4096×43、等價對 4096×26（done 後讀）',ok:'tb_ccl 逐格比編號圖＋統計表＋等價對 PASS',qa:'一格最多 3 筆等價對但每拍只能寫 1 筆，怎麼辦；統計表讀改寫'},
 {id:'H7',g:'B',t:'core.v 主控',d:'★★',dep:'',what:'兩趟掃描的 FSM、讀 BRAM_IN、串所有站、寫回 BRAM_OUT、數 CYCLES',gold:'run_all() 流程',io:'start → … → done；BRAM 讀寫埠',ok:'先接空殼能編；I1 時整顆 PASS',qa:'為什麼要兩趟；寫回的版面怎麼排'},

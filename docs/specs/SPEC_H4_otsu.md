@@ -1,9 +1,9 @@
-# H4 交接規格：rtl/otsu_stage.v ＋ tb/tb_otsu.v、tb/tb_hist_otsu.v（Otsu 門檻站）
+# H4 交接規格：rtl/otsu_stage.v ＋ tb/tb_otsu.v（Otsu 門檻站）
 
 > 給接手的同學（和你的 AI）。整份讀完就能從零寫到驗收，不需要再問任何人。卡住就在 H4 的 issue 底下留言。
 > 難度 ★★（2～3 天）。沒有難接的線；難在**位寬要算對**、**大乘法在 100 MHz 下要拆**。要會寫 Verilog 的 FSM、計數器、乘法。
-> **工作量：1 個 module**（`otsu_stage`，約 100–200 行；可以另外寫 1 個小的輔助 module，放在同一個檔裡）＋ 2 支 tb。不用接別人的模組。
-> 你要交 3 個檔：`rtl/otsu_stage.v`、`tb/tb_otsu.v`、`tb/tb_hist_otsu.v`。
+> **工作量：1 個 module**（`otsu_stage`，約 100–200 行；可以另外寫 1 個小的輔助 module，放在同一個檔裡）＋ 1 支 tb。不用接別人的模組。
+> 你要交 2 個檔：`rtl/otsu_stage.v`、`tb/tb_otsu.v`。（1-1 組長決定：原本的 tb_hist_otsu 拿掉，hist↔otsu 介面交給 I1 整合測試抓。）
 > **架構由你決定**（§4）。助教 QA 會問「你為什麼這樣設計」，所以每個設計決定都要能自己說出理由。
 
 ---
@@ -31,7 +31,6 @@
 |---|---|
 | `rtl/otsu_stage.v` | ✅ **你寫**（目前是空殼或不存在） |
 | `tb/tb_otsu.v` | ✅ **你寫** |
-| `tb/tb_hist_otsu.v` | ✅ **你新增** |
 | `build/` | ✅ 編譯產物、臨時腳本放這裡，不 commit |
 | `rtl/hist_stage.v` | ⛔ 不要改（H3 卡的） |
 | `golden/` 裡的所有檔 | ⛔ 永遠不能改 |
@@ -52,7 +51,6 @@
 | `otsu_in.hex` | 直方圖，第 v 行＝亮度 v 的格數 | 4 | 256 | `reg [15:0] mem [0:255]`（給 DUT 時取 [14:0]） |
 | `otsu_in_S.hex` | S_total | 6 | 1 | `reg [23:0] s_in [0:0]`（取 [21:0]） |
 | `otsu_out.hex` | 標準答案 t | 2 | 1 | `reg [7:0] t_exp [0:0]` |
-| `hist_in.hex` | （tb_hist_otsu 用）高斯後亮度串流 | 2 | 16384 | `reg [7:0] img_in [0:16383]` |
 
 一行一個值、十六進位大寫、沒有 0x、沒有空行。
 
@@ -298,10 +296,6 @@ module otsu_stage (
 | 一個模擬裡跑多組 | 要：等 done 後換 mem 內容和 S_total，再給一次 start，**中間不 reset**。每次 start 要重新初始化（這正是 tb 要驗的） |
 | 拍數 | PASS／FAIL 看 t；拍數印出來給人看，超過 10,000 算錯（§6-1） |
 | 算到一半又收到 start | 忽略（core 不會這樣送，tb 也不測） |
-| tb_hist_otsu 裡 Otsu 的 start | 直接接 hist 的 done（都是 1 拍脈衝） |
-| tb_hist_otsu 要不要另外比 hist 的表 | 不用，那是 tb_hist 的事；這支只比最後的 t |
-| H3（hist_stage.v）還沒寫好 | tb_hist_otsu 先寫好（空殼時 iverilog 會報找不到 module hist_stage，正常）；等 H3 交了再跑驗收 #9、#10，issue 裡註明。可以自己寫一個暫代的假 hist 測 tb 邏輯，但**不要 commit 假 hist** |
-| 要不要加進 tb/run.sh | 不用（T02 的對照表只有 tb_otsu）；tb_hist_otsu 手動跑 |
 | 想加 port | 不行，port 凍結 |
 | 可合成限制 | rtl 裡不能有 `initial`、`#延遲`、`$display`；只用 Verilog-2001 語法（tb 可以用 SystemVerilog） |
 
@@ -351,43 +345,7 @@ always @(posedge clk) begin
 end
 ```
 
-### 6-2 tb/tb_hist_otsu.v（hist_stage 直接接 otsu_stage）
-
-**目的**：證明兩個模組的介面（同步讀晚一拍、done→start、S_total）真的接得起來，不只是各自對 golden。
-
-hist_stage 的完整 port（H3 卡照這個寫；用**具名連接**）：
-
-```verilog
-module hist_stage (
-    input  wire        clk,
-    input  wire        rst,
-    input  wire        clr,         // 1 拍脈衝：清 256 格＋S_total＋計數
-    output reg         clr_done,    // 1 拍脈衝：清完了
-    input  wire        in_valid,
-    input  wire [7:0]  in_g,
-    output reg         done,        // 1 拍脈衝：收滿 16384 筆且最後一筆已寫入
-    output reg  [21:0] S_total,
-    input  wire [7:0]  rd_addr,     // done 之後才被讀；rd_addr → 下一拍 rd_data
-    output wire [14:0] rd_data
-);
-```
-
-| 項目 | 規定 |
-|---|---|
-| module 名 | `tb_hist_otsu` |
-| 例化 | `hist_stage` 一顆、`otsu_stage` 一顆 |
-| 接線 | `.rd_addr(h_addr), .rd_data(h_data)`；hist.`S_total` → otsu.`S_total`；hist.`done` → otsu.`start` |
-| 讀檔 | `hist_in.hex`（16384 筆）、`otsu_out.hex`（答案 t） |
-| 流程 | rst → 給 hist 1 拍 `clr` → 等 `clr_done` → 送 16384 筆 hist_in（`+GAPS=1` 時隨機約 25% 空拍，空拍的 in_g 塞亂數）→ in_valid＝0 → 等 hist done → 等 otsu done → 比 t |
-| GAPS | `$value$plusargs("GAPS=%d", gaps)`，沒給就 0；亂數用固定 seed（例如 12345） |
-| 讀檔失敗 | t_exp 或 img_in 含 X → `FAIL tb_hist_otsu <img> (read error)` |
-| timeout | `#10_000_000;` 印 `FAIL tb_hist_otsu <img> (timeout)` |
-| 印拍數 | hist done → otsu done 幾拍（除錯用） |
-| 最後一行 | `PASS tb_hist_otsu <img>` 或 `FAIL tb_hist_otsu <img> (1 mismatches)`；GAPS 模式圖名後加 ` (GAPS)`。印完 `$finish` |
-
-名字對不上不是錯：hist 那邊叫 `rd_addr`／`rd_data`，你這邊叫 `h_addr`／`h_data`。
-
-### 6-3 兩支 tb 共同
+### 6-2 tb 共同注意
 
 - 讀圖名一定用 `string`：`reg [8*32-1:0]` 會在 "coins" 前面補 0 字元 → 路徑壞掉 → $readmemh 開不到檔、陣列全 X → 如果用 `!=` 比，X 比 X 結果是 X（不是 1）→ **假 PASS**。
 - 比較一律 `!==`／`===`。
@@ -407,11 +365,6 @@ iverilog -g2001 -Wall -o build/chk_otsu rtl/otsu_stage.v
 
 iverilog -g2012 -o build/tb_otsu rtl/otsu_stage.v tb/tb_otsu.v
 for i in black edge ushape dots coins coins_inv; do vvp -n build/tb_otsu +IMG=$i | grep -E "cycles|^(PASS|FAIL)"; done
-
-# H3 交了以後：
-iverilog -g2012 -o build/tb_hist_otsu rtl/hist_stage.v rtl/otsu_stage.v tb/tb_hist_otsu.v
-for i in black edge ushape dots coins coins_inv; do for g in 0 1; do
-  vvp -n build/tb_hist_otsu +IMG=$i +GAPS=$g | grep -E "^(PASS|FAIL)"; done; done
 ```
 
 `tb/run.sh`（T02 卡）寫好後也可以 `tb/run.sh otsu`。
@@ -431,11 +384,9 @@ for i in black edge ushape dots coins coins_inv; do for g in 0 1; do
 | 6 | 刻意弄壞 1：暫時把你 RTL 裡「新分數 > 舊分數」那個比較改成 `>=` | 6 張圖全部 FAIL，A／B／C／E 都印出實際 t＝255。改回來 |
 | 7 | 刻意弄壞 2：暫時把舊分母的初值從 1 改成 0 | t 永遠是 0 → edge、ushape、dots、coins、coins_inv FAIL（black 的答案本來就是 0，所以 black 的照片組對、但 B、E 組錯，整體仍 FAIL）。改回來 |
 | 8 | 刻意弄壞 3：暫時讓 done 晚 50 拍才發（拍數已接近 10,000 的話改晚 5 拍） | 6 張圖仍然全 PASS（證明 tb 沒假設拍數）。改回來 |
-| 9 | （H3 交了以後）tb_hist_otsu × 6 張圖 | 6 行 PASS |
-| 10 | （H3 交了以後）tb_hist_otsu × 6 張圖 `+GAPS=1` | 6 行 PASS (GAPS) |
-| 11 | rtl 檔裡沒有 `initial`、`#`、`$display` | `grep -nE "initial|#|\\$display" rtl/otsu_stage.v` 沒結果 |
-| 12 | 全部改回後再跑 #3 | 全 PASS；commit `rtl/otsu_stage.v`、`tb/tb_otsu.v`、`tb/tb_hist_otsu.v` |
-| 13 | 口頭：對組員講一次你的 otsu_stage.v（架構、每個 i 幾拍、乘法怎麼拆、位寬、為什麼 `>`） | 能回答 §10 全部問題 |
+| 9 | rtl 檔裡沒有 `initial`、`#`、`$display` | `grep -nE "initial|#|\\$display" rtl/otsu_stage.v` 沒結果 |
+| 10 | 全部改回後再跑 #3 | 全 PASS；commit `rtl/otsu_stage.v`、`tb/tb_otsu.v` |
+| 11 | 口頭：對組員講一次你的 otsu_stage.v（架構、每個 i 幾拍、乘法怎麼拆、位寬、為什麼 `>`） | 能回答 §10 全部問題 |
 
 ---
 
@@ -461,7 +412,6 @@ for i in black edge ushape dots coins coins_inv; do for g in 0 1; do
 | 合成組沒把 mem 清 0 | 上一組的值殘留 → t 錯 | 每組先 256 格清 0 |
 | 合成組的 S_total 手打錯 | t 錯 | tb 用迴圈 Σ v×h[v] 算 |
 | 等 done 用 `@(posedge done)` | done 是 1 拍脈衝，時機不對會錯過 | `while (!done) @(posedge clk);` |
-| tb_hist_otsu 沒先 clr | hist 表是 X → t 是 X → FAIL | 先 clr 等 clr_done |
 | 輔助 module 另外開一個 .v 檔 | 別人只給 `rtl/otsu_stage.v` 編譯時找不到 | 放在 otsu_stage.v 檔尾 |
 | 驗收 #6～#8 改完忘了改回 | 全組的 otsu 壞掉 | commit 前 `git diff rtl/otsu_stage.v` 看清楚只剩你要的改動 |
 
@@ -493,10 +443,8 @@ for i in black edge ushape dots coins coins_inv; do for g in 0 1; do
 - **commit**：只 commit 自己卡的 rtl 與 tb，不要 commit `build/`、`tb/data/`。訊息「H4: 做了什麼」。repo 照組長公布的，沒特別說就在 main 上 commit 後 push。
 - **H7（core）不等你**：H7 用自己的假 otsu 開發，你的拍數多少都不影響它；整顆 IP 的 CYCLES 會等於「約 33,400＋你的 otsu 拍數」（coins）。
 - **（冷測試 2）測資產不出來**：`golden/gen_testdata.py` 在 T01 完成前跑了不會報錯、也不產檔 → 直接用 §2-1 的 `build/gen_tmp.py` 備案（冷測試用它產出的 6 張錨點全對）。
-- **（冷測試 2）hist 還沒寫好時**：`tb_hist_otsu` 要一顆 hist。暫代的假 hist 放 **`build/hist_tmp.v`**（不放 `rtl/`、不 commit），編譯時把 §7 指令裡的 `rtl/hist_stage.v` 換成 `build/hist_tmp.v`；H3 完成後換回真的再跑一次。
 - **（冷測試 2）量拍數的寫法（避免競爭）**：用一個每拍加 1 的計數器 `cyc`；**在 tb 的主流程裡**，發 start 的那拍記 `t0 = cyc`，`@(posedge clk)` 等到 `done==1` 那拍記 `t1 = cyc`，拍數＝`t1 − t0`。不要在另一個 `always` 裡記 t0，會和主流程搶同一拍。超過 10,000 拍＝算 1 個 mismatch。
 - **（冷測試 2）done 寬度**：從 start 那拍數到 done 之後 20 拍為止，`done==1` 的拍數要剛好 1；同一段 20 拍裡 t 不能變。
-- **（冷測試 2）`tb_hist_otsu` 的拍數起點**＝hist 發 done 那拍，比 `tb_otsu` 的數字多 1 是正常的。
 - **（冷測試 2）驗收 #6 補充**：改成 `>=` 後**照片組也會變 255**（black 也是），全部 6 張 FAIL 才對。
 - **（冷測試 2）驗收 #7 補充**：max_down 初始 0 時，**只有 B、E（和非 black 的照片組）錯，A、C 仍對**——因為 A、C 的正確答案本來就是 0。
 - **（冷測試 2）驗收 #8 做法**：在 done 前面多加一個「等 50 拍」的狀態（計數器數到 50 才發 done）。測完改回。
